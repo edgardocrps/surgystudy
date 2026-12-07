@@ -128,7 +128,7 @@ function page(title, back, body, nav) {
   app.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
   return $('main', app);
 }
-const footer = '<footer>SURGYSTUDY · DISEÑADO POR DR. EDGARDO CARIPAS</footer>';
+const footer = '<footer><b>SURGY<span>STUDY</span></b>Dr. Edgardo Caripas</footer>';
 // Signos vitales a partir de los datos del caso ("FC 124 lpm · PA 86/52 mm Hg · SatO₂ 95 %")
 function vitals(datos) {
   const t = (datos || []).join(' · '), v = {};
@@ -191,17 +191,17 @@ route(/^$/, () => {
       <button class="mon" data-go="rep" style="text-align:left;color:inherit"><div class="lbl">Repaso</div><div class="v c-amb">${due}</div></button>
       <div class="mon"><div class="lbl">Racha</div><div class="v c-sky">${rc}<small style="font-size:13px">d</small></div></div>
       <div class="mon"><div class="lbl">Examen</div><div class="v c-pink">${ex ? Math.round(ex.p * 100) : '—'}</div></div></div>
-    ${L ? `<div class="card cont"><div class="lbl">Continuar</div><div class="tt">${esc(L.t.titulo)}</div><div class="muted small">Sección ${L.s.num} · ${esc(L.s.titulo)}</div>
+    ${L ? `<div class="card cont"><div class="lbl">Continuar</div><div class="tt">${esc(L.t.titulo)}</div><div class="muted small">${esc(L.s.titulo)} <span class="meta">S${String(L.s.num).padStart(2, '0')}</span></div>
       <div class="bar" style="margin:12px 0 14px"><i style="width:${(lt.avg || 0) * 100}%"></i></div>
       <button class="btn pri block" data-go="t/${L.t.id}/s/${L.s.id}">${ic('play', 'fill:#fff')}Seguir estudiando</button></div>` : ''}
     ${C ? `<div class="mon"><div class="row" style="justify-content:space-between"><span class="lbl">Caso activo</span><span class="mono small c-red">${esc(C.c.nivel)}</span></div>
       <div style="font-weight:700;margin:6px 0 2px;line-height:1.35">${esc(C.c.titulo)}</div><div class="vitals">${vitHtml(cv)}</div>
       <button class="btn mon-b block" style="margin-top:10px" data-go="t/${C.t.id}/caso/${C.c.id}">${ic('activity')}Entrar al caso</button></div>` : ''}
     <div class="two">
-      ${L ? `<button class="tile" data-go="t/${L.t.id}/audio"><span class="ico c-teal">${ic('headphones')}</span><b>Clase en audio</b><span>${Math.round(mins)} min · voz natural</span></button>` : ''}
-      <button class="tile" data-go="rad"><span class="ico c-vio">${ic('scan-line')}</span><b>Atlas</b><span>${nimg.toLocaleString('es')} imágenes</span></button></div>
-    <h2>Tu progreso</h2><div class="card"><p class="muted small" style="margin:0 0 12px">Se guarda en este dispositivo. Para pasarlo a otro teléfono, descarga el respaldo y cárgalo allá.</p>
-      <div class="two"><button class="btn" id="exp">${ic('download')}Respaldo</button><label class="btn" style="cursor:pointer">${ic('upload')}Cargar<input type="file" id="imp" accept=".json,application/json" hidden></label></div></div>${footer}`, '');
+      ${L ? `<button class="tile" data-go="t/${L.t.id}/audio"><span class="ico c-teal">${ic('headphones')}</span><b>Clase en audio</b><span>${Math.round(mins)} min</span></button>` : ''}
+      <button class="tile" data-go="rad"><span class="ico c-vio">${ic('scan-line')}</span><b>Atlas</b><span>${nimg} imágenes</span></button></div>
+    <h2>Respaldo</h2><div class="card">
+      <div class="two"><button class="btn" id="exp">${ic('download')}Exportar</button><label class="btn" style="cursor:pointer">${ic('upload')}Importar<input type="file" id="imp" accept=".json,application/json" hidden></label></div></div>${footer}`, '');
   $('#exp').addEventListener('click', () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'surgystudy', v: 1, fecha: new Date().toISOString(), datos: S })], { type: 'application/json' }));
@@ -221,9 +221,9 @@ route(/^$/, () => {
 route(/^mods$/, () => {
   const mods = D.modulos.map(m => {
     const n = (m.temas || []).length;
-    return `<button class="tile ${n ? '' : 'off'}" data-go="m/${m.id}"><span class="ico ${n ? 'c-teal' : ''}" style="${n ? 'background:rgba(45,212,191,.12)' : ''}">${modIc(m.id)}</span><b>${esc(m.nombre)}</b><span>${n ? n + (n === 1 ? ' tema' : ' temas') : 'Próximamente'}</span></button>`;
+    return `<button class="tile ${n ? '' : 'off'}" data-go="m/${m.id}"><span class="ico ${n ? 'c-teal' : ''}" style="${n ? 'background:rgba(45,212,191,.12)' : ''}">${modIc(m.id)}</span><b>${esc(m.nombre).replace("Hepatobilio", "Hepatobilio&shy;")}</b><span>${n ? n + (n === 1 ? ' tema' : ' temas') : 'Pronto'}</span></button>`;
   }).join('');
-  page('Módulos', null, `<p class="muted small" style="margin:2px 2px 14px">${D.modulos.length} módulos de cirugía general. Cada guía que subas se convierte en un tema completo.</p><div class="grid">${mods}</div>${footer}`, 'mods');
+  page('Módulos', null, `<div class="meta" style="margin:2px 2px 14px">${D.modulos.length} módulos · ${D.modulos.filter(m => (m.temas || []).length).length} activos</div><div class="grid">${mods}</div>${footer}`, 'mods');
 });
 
 // ═════════ MÓDULO
@@ -232,11 +232,11 @@ route(/^m\/([\w-]+)$/, id => {
   const temas = (m.temas || []).map(tid => D.temas[tid]).filter(Boolean);
   const body = temas.length ? temas.map(t => {
     const tm = topicMastery(t);
-    return `<button class="sec" data-go="t/${t.id}">${ring(tm.avg, 54, 6, Math.round((tm.avg || 0) * 100))}<span class="t"><b>${esc(t.titulo)}</b><span class="muted small">${t.secciones.length} secciones · ${tm.done}/${t.secciones.length} practicadas</span></span>${ic('chevron-right')}</button>`;
-  }).join('') : `<div class="card"><h3>Próximamente</h3><p class="muted" style="margin:0">Cuando subas una guía de este módulo, la app generará aquí el tema completo: secciones, tarjetas, ejercicios, audio, casos clínicos, actualización y examen.</p></div>`;
+    return `<button class="sec" data-go="t/${t.id}">${ring(tm.avg, 54, 6, Math.round((tm.avg || 0) * 100))}<span class="t"><b>${esc(t.titulo)}</b><span class="muted small">${tm.done}/${t.secciones.length} secciones</span></span>${ic('chevron-right')}</button>`;
+  }).join('') : `<div class="card"><div class="meta">Sin temas todavía</div></div>`;
   const nr = R.pats.filter(p => p.m === m.id).length;
   page(m.nombre, 'mods', `<div class="unit"><span class="ico" style="width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.18);display:grid;place-items:center;color:#fff">${modIc(m.id)}</span><div><div class="lbl">Módulo</div><h3>${esc(m.nombre)}</h3></div></div>
-    <h2>Temas</h2>${body}${nr ? `<h2>Imágenes</h2><button class="sec" data-go="rad/m/${m.id}"><span class="n" style="color:var(--violet);background:rgba(167,139,250,.14)">${ic('scan-line')}</span><span class="t"><b>Atlas de radiología del módulo</b><span class="muted small">${nr} patologías · quiz de identificación</span></span>${ic('chevron-right')}</button>` : ''}`, 'mods');
+    <h2>Temas</h2>${body}${nr ? `<h2>Imágenes</h2><button class="sec" data-go="rad/m/${m.id}"><span class="n" style="color:var(--violet);background:rgba(167,139,250,.14)">${ic('scan-line')}</span><span class="t"><b>Atlas de radiología</b><span class="muted small">${nr} patologías</span></span>${ic('chevron-right')}</button>` : ''}`, 'mods');
 });
 
 // ═════════ TEMA: camino de secciones (Ruta del residente)
@@ -257,18 +257,18 @@ route(/^t\/(\w+)$/, tid => {
   const k2 = t.secciones.length;
   page(t.titulo, 'm/' + t.modulo, `
     <div class="unit"><div style="flex:1;min-width:0"><div class="lbl">${esc((D.modulos.find(m => m.id === t.modulo) || {}).nombre || '')}</div><h3>${esc(t.titulo)}</h3>
-      <div class="small" style="color:rgba(255,255,255,.85);margin-top:2px">${tm.done}/${t.secciones.length} secciones practicadas</div></div>${ring(tm.avg, 64, 7, Math.round((tm.avg || 0) * 100), '#fbbf24')}</div>
+      <div class="meta" style="color:rgba(255,255,255,.85);margin-top:4px">${tm.done}/${t.secciones.length} secciones</div></div>${ring(tm.avg, 64, 7, Math.round((tm.avg || 0) * 100), '#fbbf24')}</div>
     <div class="two" style="margin-top:14px">
-      <button class="tile" data-go="t/${t.id}/audio"><span class="ico c-teal">${ic('headphones')}</span><b>Clase en audio</b><span>${t.secciones.length} capítulos · ${mins} min</span></button>
-      <button class="tile" data-go="t/${t.id}/repaso"><span class="ico c-amb">${ic('repeat')}</span><b>Repaso</b><span>${due} pendientes · ${nw} nuevas</span></button>
-      <button class="tile" data-go="t/${t.id}/imagenes"><span class="ico c-vio">${ic('scan-line')}</span><b>Imágenes reales</b><span>${(t.imagenes || []).length} patologías · quiz</span></button>
-      <button class="tile" data-go="t/${t.id}/update"><span class="ico c-sky">${ic('sparkles')}</span><b>Actualización</b><span>${t.actualizacion.articulos.length} artículos · 3 años</span></button></div>
+      <button class="tile" data-go="t/${t.id}/audio"><span class="ico c-teal">${ic('headphones')}</span><b>Clase en audio</b><span>${mins} min</span></button>
+      <button class="tile" data-go="t/${t.id}/repaso"><span class="ico c-amb">${ic('repeat')}</span><b>Repaso</b><span>${due} hoy · ${nw} nuevas</span></button>
+      <button class="tile" data-go="t/${t.id}/imagenes"><span class="ico c-vio">${ic('scan-line')}</span><b>Imágenes reales</b><span>${(t.imagenes || []).length} patologías</span></button>
+      <button class="tile" data-go="t/${t.id}/update"><span class="ico c-sky">${ic('sparkles')}</span><b>Actualización</b><span>${t.actualizacion.articulos.length} artículos</span></button></div>
     <h2>Tu ruta</h2>
     <div class="path">${steps}
       <div class="step" style="transform:translateX(${OFF[k2 % 8]}px)"><button class="node case" data-go="t/${t.id}/casos" aria-label="Casos clínicos">${ic('activity')}</button><div class="nm">Casos clínicos</div><div class="sub">${casosHechos}/${t.casos.length} completados</div></div>
       <div class="step" style="transform:translateX(${OFF[(k2 + 1) % 8]}px)"><button class="node boss" data-go="t/${t.id}/examen" aria-label="Examen">${ic('trophy')}</button><div class="nm">Examen del tema</div><div class="sub">${allMcq(t, true).length} preguntas</div></div>
     </div>
-    <p class="muted small" style="text-align:center">${esc(t.subtitulo)}<br>Fuente: ${esc(t.fuente)}</p>${footer}`);
+    <p class="meta" style="text-align:center">${esc(t.fuente)}</p>${footer}`);
 });
 
 // ═════════ SECCIÓN (lectura · tarjetas · práctica)
@@ -383,7 +383,7 @@ const RENDER = {
     function draw() {
       el.innerHTML = `<div class="kind">${KIND.order}</div><p class="q">${esc(a.q)}</p>
         <ol class="olist">${a.pasos.map((_, n) => chosen[n] ? `<li class="fill" data-n="${n}"><span class="k">${n + 1}</span><span>${esc(chosen[n].t)}</span></li>` : `<li><span class="k">${n + 1}</span><span class="muted">…</span></li>`).join('')}</ol>
-        <div class="muted small" style="margin-bottom:8px">Toca los pasos en orden. Toca un paso ya colocado para quitarlo.</div>
+        <div class="meta" style="margin-bottom:8px">Toca en orden · toca otra vez para quitar</div>
         <div class="chips">${pool.map((p, n) => `<button class="chip ${chosen.includes(p) ? 'used' : ''}" data-p="${n}" ${chosen.includes(p) ? 'disabled' : ''}>${esc(p.t)}</button>`).join('')}</div>`;
       el.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => { chosen.push(pool[+b.dataset.p]); chosen.length === a.pasos.length ? finish() : draw(); }));
       el.querySelectorAll('li.fill').forEach(li => li.addEventListener('click', () => { chosen.splice(+li.dataset.n, 1); draw(); }));
@@ -401,7 +401,7 @@ const RENDER = {
   match(el, a, done) {
     const L = a.pares.map((p, k) => ({ t: p[0], k })), R = shuffle(a.pares.map((p, k) => ({ t: p[1], k })));
     let selL = null, errors = 0, matched = 0;
-    el.innerHTML = `<div class="kind">${KIND.match}</div><p class="q">${esc(a.q)}</p><div class="muted small" style="margin-bottom:8px">Toca un elemento de la izquierda y luego su pareja de la derecha.</div>
+    el.innerHTML = `<div class="kind">${KIND.match}</div><p class="q">${esc(a.q)}</p><div class="meta" style="margin-bottom:8px">Izquierda, luego su pareja</div>
       <div class="match"><div class="cats">${L.map(x => `<button class="chip" data-l="${x.k}">${esc(x.t)}</button>`).join('')}</div><div class="cats">${R.map(x => `<button class="chip" data-r="${x.k}">${esc(x.t)}</button>`).join('')}</div></div><div id="fb"></div>`;
     el.querySelectorAll('[data-l]').forEach(b => b.addEventListener('click', () => {
       if (b.classList.contains('done')) return;
@@ -447,7 +447,7 @@ const RENDER = {
     let i = 0, ok = 0;
     el.innerHTML = `<div class="kind">${KIND.hotspot}</div><p class="muted small" style="margin:0 0 8px">${esc(a.q)} ${pagTag(a.pag)}</p>
       <div class="ask" id="ask"></div><div class="svgwrap hs">${SVG[a.svg]()}</div><div id="fb"></div>
-      <p class="muted small" style="margin:8px 0 0">Esquema didáctico, no a escala. En la app final también habrá ejercicios sobre las imágenes de tu PDF (TC, radiografías, fotos operatorias).</p>`;
+      <p class="meta" style="margin:8px 0 0">Esquema · no a escala</p>`;
     const svg = el.querySelector('svg'); let locked = false;
     function ask() {
       svg.querySelectorAll('[data-id]').forEach(g => g.classList.remove('hit-ok', 'hit-bad', 'hint'));
@@ -528,7 +528,6 @@ route(/^t\/(\w+)\/repaso$/, tid => {
   b.innerHTML = `<div class="card" style="text-align:center;padding:22px 16px">${ring(due.length / Math.max(1, session.length), 120, 11, session.length, '#a78bfa')}
     <h3 style="margin-top:12px">Sesión de hoy · ${esc(t.titulo)}</h3>
     <div class="row" style="justify-content:center;gap:18px;margin:8px 0 12px"><span class="mono c-amb">${due.length} pendientes</span><span class="mono c-teal">${nn} nuevas</span></div>
-    <p class="muted small" style="margin:0 0 14px">Califica con honestidad: el intervalo se ajusta a tu memoria. «Otra vez» vuelve en 10 minutos.</p>
     <button class="b3" id="go">Empezar</button></div>`;
   $('#go', b).addEventListener('click', () => flashSession(b, session, xp => result(1, 'Sesión terminada', `Repasaste ${session.length} tarjetas. Las que marcaste «Otra vez» volverán pronto.`, xp, `<button class="btn pri block" data-go="t/${t.id}">${ic('layers')}Volver al tema</button>`)));
 });
@@ -536,7 +535,7 @@ route(/^t\/(\w+)\/repaso$/, tid => {
 // ═════════ CASOS CLÍNICOS (monitor de quirófano)
 route(/^t\/(\w+)\/casos$/, tid => {
   const t = D.temas[tid]; if (!t) return go('');
-  page('Casos clínicos', 't/' + t.id, `<p class="muted small" style="margin:2px 2px 14px">Toma decisiones paso a paso, con los signos vitales en pantalla. Cada error se explica con la página de tu guía.</p>` + t.casos.map((c, k) => {
+  page('Casos clínicos', 't/' + t.id, t.casos.map((c, k) => {
     const r = S.casos[t.id + ':' + c.id], v = vitals((c.nodos[c.inicio] || {}).datos);
     return `<button class="mon" data-go="t/${t.id}/caso/${c.id}" style="display:block;width:100%;text-align:left;color:inherit">
       <div class="row" style="justify-content:space-between"><span class="lbl">Caso ${k + 1} · ${esc(c.nivel)}</span>${r != null ? `<span class="mono small c-mon">${ic('circle-check', 'width:15px;height:15px')} ${Math.round(r * 100)}%</span>` : `<span class="live">NUEVO</span>`}</div>
@@ -665,7 +664,7 @@ route(/^t\/(\w+)\/examen$/, tid => {
           <div class="small" style="color:var(--bad)">Tu respuesta: ${esc(it.ops[it.ans].x)}</div><div class="small" style="color:var(--ok);font-weight:700">Correcta: ${esc(it.q.ops[it.q.ok])}</div>
           <div class="fb ok" style="margin-bottom:0"><b class="h">Por qué</b>${esc(it.q.exp)}</div>
           <button class="btn block small ai" style="margin-top:8px">${ic('message-circle')}Explícamelo de otra forma</button></div>`).join('')}
-          <p class="muted small" style="margin:12px 0 0">Las ${wrong.length} preguntas falladas se añadieron a tu repaso espaciado.</p></div>` : ''}
+          <p class="meta" style="margin:12px 0 0">${wrong.length} errores agregados al repaso</p></div>` : ''}
         <div class="actions"><button class="btn" data-go="t/${t.id}">Volver al tema</button><button class="btn pri" data-go="t/${t.id}/repaso">Repasar errores</button></div>`;
       b.querySelectorAll('[data-go]').forEach(x => x.addEventListener('click', () => go(x.dataset.go)));
       b.querySelectorAll('.ai').forEach(x => x.addEventListener('click', () => toast('En la app final, la IA te lo explica con otras palabras, una analogía o un esquema, y puedes seguir preguntando.')));
@@ -695,7 +694,7 @@ route(/^t\/(\w+)\/audio(?:\/(\w+))?$/, (tid, sid) => {
       <div class="ctrl"><label>Velocidad <select id="rt">${[0.8, 0.9, 1, 1.15, 1.3, 1.5].map(r => `<option value="${r}" ${r === 1 ? 'selected' : ''}>${r}×</option>`).join('')}</select></label>${MP3 ? `<span class="row" style="gap:5px">${ic('mic', 'width:16px;height:16px')}Voz natural</span>` : `<label>Voz <select id="vc"></select></label>`}</div></div>
     <div class="card" style="margin-top:16px"><div class="transcript" id="tr"></div></div>
     <h2>Capítulos · clase completa ${total} min</h2><div class="card" style="padding:4px 14px" id="chl"></div>
-    <p class="muted small">${MP3 ? 'Toca cualquier frase para saltar a ella. El audio se guarda en el teléfono y sigue sonando con la pantalla apagada.' : 'Usa la voz de tu teléfono.'}</p>`;
+    <p class="meta" style="text-align:center">${MP3 ? 'Toca una frase para saltar' : 'Voz del teléfono'}</p>`;
   function voices() {
     const vs = synth.getVoices().filter(v => /^es/i.test(v.lang));
     const pref = vs.find(v => /es-(ES|US|MX|419)/i.test(v.lang) && /google|natural|online|paulina|monica|jorge/i.test(v.name)) || vs[0] || null;
@@ -857,16 +856,17 @@ route(/^rad$/, async () => {
   await loadKey();
   const tot = R.pats.reduce((n, p) => n + patN(p), 0);
   const main = page('Atlas de radiología', null, `
-    <div class="card"><div class="kind">${ic('scan-line', 'width:15px;height:15px')}Banco de imágenes de SurgyCalc</div><p class="muted small" style="margin:0">${R.pats.length} patologías · ${tot.toLocaleString('es')} imágenes reales (TC, radiografía, ecografía, endoscopia…) con su pie de figura y su fuente.</p>
+    <div class="card"><div class="nums"><div><b>${R.pats.length}</b><span>Patologías</span></div><div><b>${tot}</b><span>Imágenes</span></div><div><b>${radMods().length}</b><span>Módulos</span></div></div>
+      <div class="meta" style="margin-top:10px">TC · RX · ECO · RM · Endoscopia</div>
       ${libOn() ? `<p class="small row" style="margin:10px 0 0;color:var(--ok);gap:6px">${ic('lock-open', 'width:16px;height:16px')}Imágenes de libros activadas en este dispositivo.</p>`
                 : `<button class="btn block" data-go="rad/clave" style="margin-top:12px">${ic('key-round')}Activar imágenes de libros (${R.pats.reduce((n, p) => n + p.l, 0).toLocaleString('es')})</button>`}</div>
     <h2>Por módulo</h2>
-    ${radMods().map(({ m, pats }) => `<button class="sec" data-go="rad/m/${m.id}"><span class="n" style="color:var(--violet);background:rgba(167,139,250,.14)">${modIc(m.id)}</span><span class="t"><b>${esc(m.nombre)}</b><span class="muted small">${pats.length} patologías · ${pats.reduce((n, p) => n + patN(p), 0)} imágenes</span></span>${ic('chevron-right')}</button>`).join('')}${footer}`, 'rad');
+    ${radMods().map(({ m, pats }) => `<button class="sec" data-go="rad/m/${m.id}"><span class="n" style="color:var(--violet);background:rgba(167,139,250,.14)">${modIc(m.id)}</span><span class="t"><b>${esc(m.nombre)}</b><span class="muted small">${pats.length} pat · ${pats.reduce((n, p) => n + patN(p), 0)} img</span></span>${ic('chevron-right')}</button>`).join('')}${footer}`, 'rad');
 });
 
 route(/^rad\/clave$/, () => {
   const main = page('Imágenes de libros', 'rad', `<div class="card"><h3>Clave del grupo</h3>
-    <p class="muted small">Las figuras de libros están cifradas: solo se ven con la clave que comparte el administrador. Se pide una sola vez en cada dispositivo.</p>
+    <p class="meta" style="margin:0 0 12px">Acceso privado del grupo</p>
     <input id="pw" class="inp" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx-xxxx" aria-label="Clave">
     <div id="msg" class="small" style="min-height:20px;margin:6px 0"></div>
     <button class="btn pri block" id="ok">Activar</button></div>`);
@@ -888,9 +888,9 @@ route(/^rad\/m\/([\w-]+)$/, async mid => {
   const q = S.radq['m:' + mid];
   const main = page(modNombre(mid), 'rad', `
     <button class="btn pri block" data-go="rad/q/m/${mid}" style="margin-bottom:8px">${ic('target')}Quiz: identifica la patología</button>
-    <p class="muted small" style="margin:0 0 12px;text-align:center">${q ? `Último: ${Math.round(q.p * 100)} % · ${q.n} quizzes hechos` : 'Imagen real y eliges el diagnóstico entre 4 opciones'}</p>
+    <p class="meta" style="margin:0 0 12px;text-align:center">${q ? `Último ${Math.round(q.p * 100)}% · ${q.n} intentos` : '10 imágenes · 4 opciones'}</p>
     <h2>Patologías</h2>
-    ${pats.map(p => `<button class="sec" data-go="rad/p/${p.id}"><span class="t"><b>${esc(p.t)}</b><span class="muted small">${patN(p)} imágenes · ${esc(p.mods.slice(0, 4).join(', '))}</span></span>${ic('chevron-right')}</button>`).join('')}${footer}`);
+    ${pats.map(p => `<button class="sec" data-go="rad/p/${p.id}"><span class="t"><b>${esc(p.t)}</b><span class="muted small">${patN(p)} img · ${esc(p.mods.slice(0, 3).join(' · '))}</span></span>${ic('chevron-right')}</button>`).join('')}${footer}`);
 });
 
 route(/^rad\/p\/([\w-]+)$/, async pid => {
@@ -979,8 +979,8 @@ route(/^t\/(\w+)\/imagenes$/, async tid => {
     ${pats.length >= 2 ? `<button class="btn pri block" data-go="rad/q/t/${tid}" style="margin-bottom:12px">${ic('target')}Quiz de imágenes de este tema</button>` : ''}
     ${!libOn() ? `<button class="btn block" data-go="rad/clave" style="margin-bottom:12px">${ic('key-round')}Activar imágenes de libros</button>` : ''}
     <h2>Patologías relacionadas en el atlas</h2>
-    ${pats.map(p => `<button class="sec" data-go="rad/p/${p.id}"><span class="t"><b>${esc(p.t)}</b><span class="muted small">${esc(modNombre(p.m))} · ${patN(p)} imágenes</span></span>${ic('chevron-right')}</button>`).join('') || '<div class="card muted">Aún no hay imágenes enlazadas a este tema.</div>'}
-    <p class="muted small">Los esquemas propios del tema (zonas del cuello, corte axial C6) están en los ejercicios de cada sección.</p>${footer}`);
+    ${pats.map(p => `<button class="sec" data-go="rad/p/${p.id}"><span class="t"><b>${esc(p.t)}</b><span class="muted small">${esc(modNombre(p.m))} · ${patN(p)} img</span></span>${ic('chevron-right')}</button>`).join('') || '<div class="card muted">Aún no hay imágenes enlazadas a este tema.</div>'}
+${footer}`);
 });
 
 render();
