@@ -4,7 +4,7 @@
 const APP = 'surgystudy-app';
 const MEDIA = 'surgystudy-media';
 const ARCHIVOS = ['./', './index.html', './app.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png',
-  './icons.js', './fonts/Sora-latin.woff2', './fonts/Sora-latin-ext.woff2', './fonts/JetBrainsMono-latin.woff2', './fonts/JetBrainsMono-latin-ext.woff2',
+  './icons.js?v=2', './app.js?v=2', './fonts/Sora-latin.woff2', './fonts/Sora-latin-ext.woff2', './fonts/JetBrainsMono-latin.woff2', './fonts/JetBrainsMono-latin-ext.woff2',
   './data/modulos.js', './data/tc-1.js', './data/tc-2.js', './data/tc-3.js', './data/tc-audio.js', './data/radiologia.js'];
 
 self.addEventListener('install', e => {
@@ -44,7 +44,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   e.respondWith(
-    fetch(req).then(res => {
+    fetch(req, { cache: 'no-cache' }).then(res => {
       if (res && res.ok) { const copia = res.clone(); caches.open(APP).then(c => c.put(req, copia)); }
       return res;
     }).catch(() => caches.match(req).then(r => r || (req.mode === 'navigate' ? caches.match('./index.html') : undefined)))
