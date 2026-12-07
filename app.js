@@ -542,22 +542,25 @@ route(/^t\/(\w+)\/examen$/, tid => {
   });
 });
 
-// ═════════ AUDIO (voz del dispositivo; en la app final: voz natural pregrabada)
+// ═════════ AUDIO: voz natural pregrabada (MP3 de tools/generar_audio.py) o, si no hay, la voz del dispositivo
 route(/^t\/(\w+)\/audio(?:\/(\w+))?$/, (tid, sid) => {
   const t = D.temas[tid]; if (!t) return go('');
   const main = page('Clase en audio', 't/' + t.id, '<div id="b"></div>');
   const b = $('#b', main);
-  const synth = window.speechSynthesis;
-  if (!synth) { b.innerHTML = '<div class="card">Este navegador no permite leer en voz alta. Prueba con Chrome o Safari.</div>'; return; }
+  const AU = (D.audio || {})[tid];
+  const MP3 = !!(AU && t.secciones.every(s => AU.secs[s.id]));
+  const synth = MP3 ? null : window.speechSynthesis;
+  if (!MP3 && !synth) { b.innerHTML = '<div class="card">Este navegador no permite leer en voz alta. Prueba con Chrome o Safari.</div>'; return; }
   const chaps = t.secciones.map(s => ({ s, sents: (s.audio.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || []).map(x => x.trim()).filter(Boolean) }));
-  const total = Math.round(chaps.reduce((n, c) => n + c.s.audio.split(/\s+/).length, 0) / 150);
+  const minsOf = c => MP3 ? AU.secs[c.s.id].dur / 60 : c.s.audio.split(/\s+/).length / 150;
+  const total = Math.round(chaps.reduce((n, c) => n + minsOf(c), 0));
   const A = { ch: Math.max(0, t.secciones.findIndex(s => s.id === sid)), se: 0, playing: false, rate: 1, voice: null, tok: 0 };
   b.innerHTML = `<div class="card"><div class="kind" id="chn"></div><h3 id="cht"></h3>
       <div class="player"><button class="sk" id="pv" aria-label="Capítulo anterior">⏮</button><button class="play" id="pp" aria-label="Reproducir">▶</button><button class="sk" id="nx" aria-label="Capítulo siguiente">⏭</button></div>
-      <div class="ctrl"><label>Velocidad <select id="rt">${[0.8, 0.9, 1, 1.15, 1.3, 1.5].map(r => `<option value="${r}" ${r === 1 ? 'selected' : ''}>${r}×</option>`).join('')}</select></label><label>Voz <select id="vc"></select></label></div></div>
+      <div class="ctrl"><label>Velocidad <select id="rt">${[0.8, 0.9, 1, 1.15, 1.3, 1.5].map(r => `<option value="${r}" ${r === 1 ? 'selected' : ''}>${r}×</option>`).join('')}</select></label>${MP3 ? `<span class="small muted">🎙️ Voz natural</span>` : `<label>Voz <select id="vc"></select></label>`}</div></div>
     <div class="card"><div class="transcript" id="tr"></div></div>
     <h2>Capítulos · clase completa ≈ ${total} min</h2><div class="card" style="padding:4px 14px" id="chl"></div>
-    <p class="muted small">Prototipo: usa la voz de tu teléfono. En la app final el audio se genera con voz natural (puede ser conversado entre dos voces), se descarga y funciona sin internet.</p>`;
+    <p class="muted small">${MP3 ? 'Toca cualquier frase para saltar a ella. El audio se guarda en el teléfono y sigue sonando con la pantalla apagada.' : 'Usa la voz de tu teléfono.'}</p>`;
   function voices() {
     const vs = synth.getVoices().filter(v => /^es/i.test(v.lang));
     const pref = vs.find(v => /es-(ES|US|MX|419)/i.test(v.lang) && /google|natural|online|paulina|monica|jorge/i.test(v.name)) || vs[0] || null;
@@ -565,14 +568,14 @@ route(/^t\/(\w+)\/audio(?:\/(\w+))?$/, (tid, sid) => {
     $('#vc', b).innerHTML = vs.length ? vs.map((v, k) => `<option value="${k}" ${v === A.voice ? 'selected' : ''}>${esc(v.name)} (${v.lang})</option>`).join('') : '<option>Predeterminada</option>';
     $('#vc', b).onchange = e => { A.voice = vs[+e.target.value] || null; restart(); };
   }
-  voices(); synth.onvoiceschanged = voices;
+  if (!MP3) { voices(); synth.onvoiceschanged = voices; }
   function drawChap() {
     const c = chaps[A.ch];
-    $('#chn', b).textContent = `Capítulo ${A.ch + 1} de ${chaps.length} · ≈ ${Math.max(1, Math.round(c.s.audio.split(/\s+/).length / 150))} min`;
+    $('#chn', b).textContent = `Capítulo ${A.ch + 1} de ${chaps.length} · ≈ ${Math.max(1, Math.round(minsOf(c)))} min`;
     $('#cht', b).textContent = c.s.titulo;
     $('#tr', b).innerHTML = c.sents.map((x, k) => `<span data-k="${k}">${esc(x)} </span>`).join('');
     $('#tr', b).querySelectorAll('span').forEach(sp => sp.addEventListener('click', () => { A.se = +sp.dataset.k; restart(true); }));
-    $('#chl', b).innerHTML = chaps.map((x, k) => `<button class="chap ${k === A.ch ? 'on' : ''}" data-k="${k}"><span>${k + 1}. ${esc(x.s.titulo)}</span><span class="d">${Math.max(1, Math.round(x.s.audio.split(/\s+/).length / 150))} min</span></button>`).join('');
+    $('#chl', b).innerHTML = chaps.map((x, k) => `<button class="chap ${k === A.ch ? 'on' : ''}" data-k="${k}"><span>${k + 1}. ${esc(x.s.titulo)}</span><span class="d">${Math.max(1, Math.round(minsOf(x)))} min</span></button>`).join('');
     $('#chl', b).querySelectorAll('.chap').forEach(x => x.addEventListener('click', () => { A.ch = +x.dataset.k; A.se = 0; drawChap(); restart(true); }));
     hi();
   }
@@ -581,7 +584,7 @@ route(/^t\/(\w+)\/audio(?:\/(\w+))?$/, (tid, sid) => {
     const cur = $('#tr span.cur', b); if (cur) { const box = $('#tr', b); box.scrollTop = cur.offsetTop - box.offsetTop - 40; }
     $('#pp', b).textContent = A.playing ? '❚❚' : '▶';
   }
-  function speak() {
+  let speak = function () {
     if (!A.playing) return;
     const c = chaps[A.ch];
     if (A.se >= c.sents.length) {
@@ -593,15 +596,43 @@ route(/^t\/(\w+)\/audio(?:\/(\w+))?$/, (tid, sid) => {
     u.onend = () => { if (tok !== A.tok) return; A.se++; speak(); };
     u.onerror = () => { if (tok !== A.tok) return; A.se++; speak(); };
     hi(); synth.speak(u);
+  };
+  let stop = () => { A.tok++; synth.cancel(); };
+  let restart = play => { stop(); if (play) A.playing = true; hi(); if (A.playing) setTimeout(speak, 60); };
+  if (MP3) {
+    // Reproductor de MP3: un archivo por capítulo; AU.secs[id].t = segundo en que empieza cada frase
+    const au = new Audio(); au.preload = 'auto';
+    const cur = () => AU.secs[chaps[A.ch].s.id];
+    const load = () => { const f = cur().f; if (!au.src.endsWith(f)) { au.src = f; } au.playbackRate = A.rate; };
+    speak = () => { if (!A.playing) return; load(); const t0 = cur().t[A.se] || 0;
+      if (Math.abs(au.currentTime - t0) > 0.6 || au.ended) au.currentTime = t0;
+      au.play().then(() => { au.playbackRate = A.rate; }).catch(() => { A.playing = false; hi(); }); hi(); media(); };
+    stop = () => { au.pause(); };
+    restart = play => { if (play) A.playing = true; load(); au.currentTime = cur().t[A.se] || 0; if (A.playing) speak(); else hi(); };
+    au.addEventListener('loadedmetadata', () => { const t0 = cur().t[A.se] || 0; if (Math.abs(au.currentTime - t0) > 0.6) au.currentTime = t0; });
+    au.addEventListener('timeupdate', () => {
+      const ts = cur().t; let k = 0; while (k + 1 < ts.length && ts[k + 1] <= au.currentTime + 0.05) k++;
+      if (k !== A.se) { A.se = k; hi(); }
+    });
+    au.addEventListener('ended', () => { if (A.ch + 1 < chaps.length) { A.ch++; A.se = 0; drawChap(); speak(); } else { A.playing = false; A.ch = 0; A.se = 0; drawChap(); } });
+    au.addEventListener('pause', () => { if (A.playing && !au.ended && document.hidden === false && au.currentTime > 0 && !A._own) { /* pausa desde los controles del sistema */ A.playing = false; hi(); } A._own = false; });
+    function media() {
+      if (!('mediaSession' in navigator)) return;
+      navigator.mediaSession.metadata = new MediaMetadata({ title: chaps[A.ch].s.titulo, artist: 'SurgyStudy · ' + t.titulo, album: 'Clase en audio' });
+      navigator.mediaSession.setActionHandler('play', () => { A.playing = true; speak(); });
+      navigator.mediaSession.setActionHandler('pause', () => { A.playing = false; A._own = true; stop(); hi(); });
+      navigator.mediaSession.setActionHandler('previoustrack', () => { $('#pv', b).click(); });
+      navigator.mediaSession.setActionHandler('nexttrack', () => { $('#nx', b).click(); });
+    }
+    const oldStop = stop; stop = () => { A._own = true; oldStop(); };
+    cleanup = () => { A.playing = false; au.pause(); au.removeAttribute('src'); au.load(); };
   }
-  function stop() { A.tok++; synth.cancel(); }
-  function restart(play) { stop(); if (play) A.playing = true; hi(); if (A.playing) setTimeout(speak, 60); }
   $('#pp', b).addEventListener('click', () => { if (A.playing) { A.playing = false; stop(); hi(); } else { A.playing = true; speak(); } });
   $('#pv', b).addEventListener('click', () => { A.ch = Math.max(0, A.ch - 1); A.se = 0; drawChap(); restart(); });
   $('#nx', b).addEventListener('click', () => { A.ch = Math.min(chaps.length - 1, A.ch + 1); A.se = 0; drawChap(); restart(); });
   $('#rt', b).addEventListener('change', e => { A.rate = +e.target.value; restart(); });
   drawChap();
-  cleanup = () => { A.playing = false; stop(); synth.onvoiceschanged = null; };
+  if (!MP3) cleanup = () => { A.playing = false; stop(); synth.onvoiceschanged = null; };
 });
 
 // ═════════ ATLAS DE RADIOLOGÍA (banco de SurgyCalc)

@@ -4,7 +4,7 @@
 const APP = 'surgystudy-app';
 const MEDIA = 'surgystudy-media';
 const ARCHIVOS = ['./', './index.html', './app.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png',
-  './data/modulos.js', './data/tc-1.js', './data/tc-2.js', './data/tc-3.js', './data/radiologia.js'];
+  './data/modulos.js', './data/tc-1.js', './data/tc-2.js', './data/tc-3.js', './data/tc-audio.js', './data/radiologia.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(APP).then(c => Promise.all(ARCHIVOS.map(a => c.add(a).catch(() => {})))).then(() => self.skipWaiting()));
@@ -18,10 +18,28 @@ self.addEventListener('fetch', e => {
   const media = /\.(webp|png|jpe?g|mp3|m4a|ogg)$/i.test(url.pathname) && !/icon-/.test(url.pathname);
   if (url.origin !== self.location.origin && !media) return;   // Supabase (datos, sesión) no pasa por aquí
   if (media) {
-    e.respondWith(caches.open(MEDIA).then(c => c.match(req).then(hit => hit || fetch(req).then(res => {
-      if (res && res.ok) c.put(req, res.clone());
-      return res;
-    }))));
+    e.respondWith(caches.open(MEDIA).then(async c => {
+      // Siempre se guarda el archivo completo (sin Range) bajo la URL limpia
+      const key = new Request(url.href);
+      let full = await c.match(key);
+      if (!full) {
+        const res = await fetch(key);
+        if (!res || res.status !== 200) return res;
+        await c.put(key, res.clone());
+        full = res;
+      }
+      const range = req.headers.get('range');
+      if (!range) return full;
+      // Audio: el reproductor pide trozos (Range) para saltar a una frase; se responden desde la copia guardada
+      const buf = await full.arrayBuffer();
+      const m = /bytes=(\d*)-(\d*)/.exec(range) || [];
+      let start = m[1] ? +m[1] : 0, end = m[2] ? +m[2] : buf.byteLength - 1;
+      if (!m[1] && m[2]) { start = buf.byteLength - +m[2]; end = buf.byteLength - 1; }
+      end = Math.min(end, buf.byteLength - 1);
+      return new Response(buf.slice(start, end + 1), { status: 206, statusText: 'Partial Content', headers: {
+        'Content-Type': full.headers.get('Content-Type') || 'audio/mpeg', 'Content-Length': String(end - start + 1),
+        'Content-Range': `bytes ${start}-${end}/${buf.byteLength}`, 'Accept-Ranges': 'bytes' } });
+    }));
     return;
   }
   e.respondWith(
