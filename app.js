@@ -9,13 +9,37 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 const pctTxt = v => v == null ? '—' : Math.round(v * 100) + ' %';
 const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[–—]/g, '-').replace(/,/g, '.').replace(/\s+/g, ' ').replace(/[.\s]+$/, '').trim();
 const pagTag = p => p == null ? '' : `<span class="pg">${typeof p === 'number' ? 'pág. ' + p : esc(p)}</span>`;
+// Iconos (icons.js) y anillos de progreso
+const ic = (n, st) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"${st ? ` style="${st}"` : ''}>${(window.ICONS || {})[n] || ''}</svg>`;
+let ringN = 0;
+function ring(p, size, w, label, c2) {
+  const r = (size - w) / 2, L = 2 * Math.PI * r, id = 'rg' + (++ringN);
+  return `<div class="ring" style="width:${size}px;height:${size}px"><svg width="${size}" height="${size}"><defs><linearGradient id="${id}"><stop offset="0" stop-color="#2dd4bf"/><stop offset="1" stop-color="${c2 || '#6366f1'}"/></linearGradient></defs>
+    <circle cx="${size / 2}" cy="${size / 2}" r="${r}" stroke="rgba(255,255,255,.09)" stroke-width="${w}" fill="none"/>
+    <circle cx="${size / 2}" cy="${size / 2}" r="${r}" stroke="url(#${id})" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - Math.max(0, Math.min(1, p || 0)))}"/></svg>${label != null ? `<span class="rv">${label}</span>` : ''}</div>`;
+}
+const MODIC = { 'esofago-estomago': 'utensils', hbp: 'droplets', intestino: 'waves', colorrectal: 'stethoscope', pared: 'shield-plus', urgencias: 'siren', trauma: 'ambulance', critico: 'heart-pulse', perioperatorio: 'syringe', bariatrica: 'scale', 'cabeza-cuello': 'speech', endocrina: 'flask-conical', mama: 'ribbon', oncologia: 'crosshair', torax: 'wind', vascular: 'activity', 'piel-plastica': 'scissors', pediatrica: 'baby', trasplante: 'repeat', 'uro-gineco': 'cross', endoscopia: 'microscope', 'mini-invasiva': 'bot' };
+const modIc = id => ic(MODIC[id] || 'layers');
+const ECG = 'M0 34 H52 L60 34 L66 14 L74 54 L82 24 L88 34 H118 Q126 26 134 34 H200 L208 34 L214 10 L222 56 L230 22 L236 34 H266 Q274 26 282 34 H300';
+const ecgSvg = (on, h) => `<svg class="ecg ${on ? 'run' : 'flat'}" viewBox="0 0 300 60" preserveAspectRatio="none"${h ? ` style="height:${h}px"` : ''}><path pathLength="100" vector-effect="non-scaling-stroke" d="${on ? ECG : 'M0 34 H300'}"/></svg>`;
 
 // ───────── Almacenamiento local (progreso del usuario)
 const KEY = 'surgystudy.v1';
 let S = {};
 try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
 S.srs = S.srs || {}; S.res = S.res || {}; S.casos = S.casos || {}; S.exams = S.exams || []; S.extra = S.extra || {}; S.visto = S.visto || {};
+S.xp = S.xp || 0; S.dias = S.dias || {};
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+// XP, meta diaria y racha (cada ejercicio o tarjeta cuenta)
+const META = 20;
+const hoy = (d) => { d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function gain(xp) { S.xp = (S.xp || 0) + xp; const k = hoy(); S.dias[k] = (S.dias[k] || 0) + 1; }
+function racha() {
+  let n = 0; const d = new Date();
+  if (!S.dias[hoy(d)]) d.setDate(d.getDate() - 1);
+  while (S.dias[hoy(d)]) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
 
 function toast(msg) {
   const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
@@ -54,6 +78,7 @@ function record(tid, sec, score) {
   const r = (S.res[tid] = S.res[tid] || {});
   (r[sec] = r[sec] || []).push(Math.max(0, Math.min(1, score)));
   if (r[sec].length > 40) r[sec] = r[sec].slice(-40);
+  gain(Math.round(Math.max(0, Math.min(1, score)) * 10));
   save();
 }
 function mastery(tid, sec) {
@@ -76,7 +101,7 @@ function nextState(id, g) {
   r.reps++; r.due = Date.now() + r.ivl * DAY; return r;
 }
 const ivlLabel = (id, g) => { const r = nextState(id, g); return g === 0 ? '10 min' : r.ivl < 30 ? r.ivl + ' d' : Math.round(r.ivl / 30) + ' m'; };
-function rate(id, g) { S.srs[id] = nextState(id, g); save(); }
+function rate(id, g) { S.srs[id] = nextState(id, g); gain(g >= 2 ? 3 : 1); save(); }
 function dueCards(t) { const now = Date.now(); return allCards(t).filter(c => S.srs[c.id] && S.srs[c.id].due <= now); }
 function newCards(t) { return allCards(t).filter(c => !S.srs[c.id]); }
 
@@ -92,29 +117,91 @@ function render() {
   go('');
 }
 window.addEventListener('hashchange', render);
-function page(title, back, body) {
-  app.innerHTML = `<header class="top">${back != null ? `<button class="back" aria-label="Atrás" data-go="${esc(back)}">‹</button>` : ''}<h1>${esc(title)}</h1></header><main>${body}</main>`;
+// nav = pestaña activa de la barra inferior ('' | 'mods' | 'rep' | 'rad'); sin nav = pantalla de estudio
+function page(title, back, body, nav) {
+  document.body.classList.remove('has-sheet');
+  document.body.classList.toggle('has-nav', nav != null);
+  const tabs = [['', 'house', 'Inicio'], ['mods', 'layers', 'Módulos'], ['rep', 'repeat', 'Repaso'], ['rad', 'scan-line', 'Atlas']];
+  app.innerHTML = (title != null ? `<header class="top">${back != null ? `<button class="back" aria-label="Atrás" data-go="${esc(back)}">${ic('chevron-left')}</button>` : ''}<h1>${esc(title)}</h1></header>` : '') +
+    `<main>${body}</main>` +
+    (nav != null ? `<nav class="nav">${tabs.map(([k, i, l]) => `<button class="${k === nav ? 'on' : ''}" data-go="${k}" aria-label="${l}">${ic(i, 'width:22px;height:22px')}${l}</button>`).join('')}</nav>` : '');
   app.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
   return $('main', app);
 }
 const footer = '<footer>SURGYSTUDY · DISEÑADO POR DR. EDGARDO CARIPAS</footer>';
+// Signos vitales a partir de los datos del caso ("FC 124 lpm · PA 86/52 mm Hg · SatO₂ 95 %")
+function vitals(datos) {
+  const t = (datos || []).join(' · '), v = {};
+  let m;
+  if ((m = /FC\s*(\d+)/i.exec(t))) v.fc = m[1];
+  if ((m = /PA[S]?\s*(\d+\s*\/\s*\d+)/i.exec(t))) v.pa = m[1].replace(/\s/g, '');
+  if ((m = /Sat\s*O?₂?2?\s*(\d+)/i.exec(t)) || (m = /SpO₂?\s*(\d+)/i.exec(t))) v.sat = m[1];
+  if ((m = /FR\s*(\d+)/i.exec(t))) v.fr = m[1];
+  if ((m = /Glasgow\s*(\d+)/i.exec(t))) v.gcs = m[1];
+  return v;
+}
+const vitHtml = v => [v.fc && `<span class="c-mon">FC ${v.fc}</span>`, v.pa && `<span class="c-red">PA ${v.pa}</span>`, v.sat && `<span class="c-sky">SpO₂ ${v.sat}</span>`, v.fr && `<span class="c-amb">FR ${v.fr}</span>`, v.gcs && `<span class="c-vio">GCS ${v.gcs}</span>`].filter(Boolean).join('');
+// Hoja inferior estilo Duolingo después de responder
+function sheet(ok, msg, label, fn, xp) {
+  const old = $('.sheet'); if (old) old.remove();
+  const d = document.createElement('div'); d.className = 'sheet ' + (ok ? 'ok' : 'bad');
+  d.innerHTML = `<div><div class="h">${ic(ok ? 'circle-check' : 'circle-x', 'width:26px;height:26px')}${esc(msg)}${xp ? `<span class="xp">${ic('zap', 'width:15px;height:15px')}+${xp} XP</span>` : ''}</div><button class="b3">${esc(label)}</button></div>`;
+  app.appendChild(d); document.body.classList.add('has-sheet');
+  $('.b3', d).addEventListener('click', () => { d.remove(); document.body.classList.remove('has-sheet'); fn(); });
+  $('.b3', d).focus({ preventScroll: true });
+}
+// Tarjeta de resultado: anillo con el puntaje + XP ganada
+function result(sc, title, sub, xp, btns) {
+  return `<div class="card result"><div class="kind" style="justify-content:center">${esc(title)}</div>${ring(sc, 132, 12, Math.round(sc * 100) + '%')}
+    ${xp ? `<div class="xpgain">${ic('zap', 'width:16px;height:16px')}+${xp} XP</div>` : ''}<p class="muted" style="margin:6px 0 16px">${esc(sub)}</p>${btns || ''}</div>`;
+}
+function lastSection() {
+  const u = S.ultimo && D.temas[S.ultimo.t];
+  const t = u || Object.values(D.temas)[0]; if (!t) return null;
+  const s = (u && t.secciones.find(x => x.id === S.ultimo.s)) || t.secciones[0];
+  return { t, s };
+}
+function activeCase() {
+  for (const t of Object.values(D.temas)) for (const c of t.casos || []) if (S.casos[t.id + ':' + c.id] == null) return { t, c };
+  const t = Object.values(D.temas)[0]; return t && t.casos && t.casos[0] ? { t, c: t.casos[0] } : null;
+}
+route(/^rep$/, () => {
+  const best = Object.values(D.temas).map(t => [t.id, dueCards(t).length]).sort((x, y) => y[1] - x[1])[0];
+  go(best ? 't/' + best[0] + '/repaso' : '');
+});
 
-// ═════════ INICIO
+// ═════════ INICIO (Aurora + monitor de Quirófano + XP de Ruta)
 route(/^$/, () => {
   let due = 0; Object.values(D.temas).forEach(t => due += dueCards(t).length);
-  const dueT = Object.values(D.temas).map(t => [t.id, dueCards(t).length]).sort((x, y) => y[1] - x[1])[0] || ['tc'];
-  const mods = D.modulos.map(m => {
-    const n = (m.temas || []).length;
-    return `<button class="mod ${n ? 'on' : 'off'}" data-go="m/${m.id}"><span class="ic">${m.icono}</span><span class="nm">${esc(m.nombre)}</span><span class="st">${n ? n + (n === 1 ? ' tema' : ' temas') : 'Próximamente'}</span></button>`;
-  }).join('');
-  page('SurgyStudy', null, `
-    <div class="hero"><div class="brand">SURGYSTUDY</div><p>Estudio interactivo para residentes de cirugía general</p></div>
-    <div class="card row"><div style="flex:1"><h3>Repaso de hoy</h3><div class="muted small">${due ? due + ' tarjetas pendientes' : 'Al día. Estudia un tema para crear tarjetas.'}</div></div>
-      <button class="btn pri" data-go="t/${dueT[0]}/repaso">Repasar</button></div>
-    <button class="card row atlas" data-go="rad"><span style="font-size:28px">🩻</span><span style="flex:1;text-align:left"><b>Atlas de radiología</b><br><span class="muted small">${(D.rad ? D.rad.pats.length : 0)} patologías con imágenes reales · quiz de identificación</span></span><span class="pct">›</span></button>
-    <h2>Módulos</h2><div class="grid">${mods}</div>
-    <h2>Tu progreso</h2><div class="card"><p class="muted small" style="margin:0 0 10px">Se guarda en este dispositivo. Para pasarlo a otro teléfono, descarga el respaldo y cárgalo allá.</p>
-      <div class="actions"><button class="btn" id="exp">⬇ Descargar respaldo</button><label class="btn" style="cursor:pointer">⬆ Cargar respaldo<input type="file" id="imp" accept=".json,application/json" hidden></label></div></div>${footer}`);
+  const h = new Date().getHours(), saludo = h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
+  const n = S.dias[hoy()] || 0, meta = Math.min(1, n / META), rc = racha(), nivel = Math.floor((S.xp || 0) / 250) + 1;
+  const ex = S.exams.slice(-1)[0];
+  const L = lastSection(), C = activeCase();
+  const lt = L ? topicMastery(L.t) : null;
+  const mins = Object.values(D.temas).reduce((m, t) => { const AU = (D.audio || {})[t.id]; return m + (AU ? Object.values(AU.secs).reduce((a, s) => a + s.dur, 0) / 60 : 0); }, 0);
+  const nimg = R.pats.reduce((a, p) => a + p.a + p.l, 0);
+  const cv = C ? vitals((C.c.nodos[C.c.inicio] || {}).datos) : {};
+  page(null, null, `
+    <div class="hello"><div><div class="lbl">${saludo}</div><div class="who">Guardia de estudio</div></div>
+      <div class="stats"><span class="stat c-amb" title="Racha de días">${ic('flame')}${rc}</span><span class="stat c-sky" title="Experiencia">${ic('zap')}${S.xp || 0}</span></div></div>
+    <div class="mon"><div class="row" style="justify-content:space-between"><span class="lbl">Meta de hoy</span><span class="live">${n ? 'EN RITMO' : 'SIN ACTIVIDAD'}</span></div>
+      <div class="row" style="justify-content:space-between;align-items:flex-end;margin-top:6px"><div class="big">${Math.round(meta * 100)}<small>%</small></div><div class="mono small" style="color:#5f8f90;text-align:right">${n}/${META} ejercicios<br>nivel ${nivel}</div></div>
+      ${ecgSvg(n > 0)}</div>
+    <div class="vit3">
+      <button class="mon" data-go="rep" style="text-align:left;color:inherit"><div class="lbl">Repaso</div><div class="v c-amb">${due}</div></button>
+      <div class="mon"><div class="lbl">Racha</div><div class="v c-sky">${rc}<small style="font-size:13px">d</small></div></div>
+      <div class="mon"><div class="lbl">Examen</div><div class="v c-pink">${ex ? Math.round(ex.p * 100) : '—'}</div></div></div>
+    ${L ? `<div class="card cont"><div class="lbl">Continuar</div><div class="tt">${esc(L.t.titulo)}</div><div class="muted small">Sección ${L.s.num} · ${esc(L.s.titulo)}</div>
+      <div class="bar" style="margin:12px 0 14px"><i style="width:${(lt.avg || 0) * 100}%"></i></div>
+      <button class="btn pri block" data-go="t/${L.t.id}/s/${L.s.id}">${ic('play', 'fill:#fff')}Seguir estudiando</button></div>` : ''}
+    ${C ? `<div class="mon"><div class="row" style="justify-content:space-between"><span class="lbl">Caso activo</span><span class="mono small c-red">${esc(C.c.nivel)}</span></div>
+      <div style="font-weight:700;margin:6px 0 2px;line-height:1.35">${esc(C.c.titulo)}</div><div class="vitals">${vitHtml(cv)}</div>
+      <button class="btn mon-b block" style="margin-top:10px" data-go="t/${C.t.id}/caso/${C.c.id}">${ic('activity')}Entrar al caso</button></div>` : ''}
+    <div class="two">
+      ${L ? `<button class="tile" data-go="t/${L.t.id}/audio"><span class="ico c-teal">${ic('headphones')}</span><b>Clase en audio</b><span>${Math.round(mins)} min · voz natural</span></button>` : ''}
+      <button class="tile" data-go="rad"><span class="ico c-vio">${ic('scan-line')}</span><b>Atlas</b><span>${nimg.toLocaleString('es')} imágenes</span></button></div>
+    <h2>Tu progreso</h2><div class="card"><p class="muted small" style="margin:0 0 12px">Se guarda en este dispositivo. Para pasarlo a otro teléfono, descarga el respaldo y cárgalo allá.</p>
+      <div class="two"><button class="btn" id="exp">${ic('download')}Respaldo</button><label class="btn" style="cursor:pointer">${ic('upload')}Cargar<input type="file" id="imp" accept=".json,application/json" hidden></label></div></div>${footer}`, '');
   $('#exp').addEventListener('click', () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'surgystudy', v: 1, fecha: new Date().toISOString(), datos: S })], { type: 'application/json' }));
@@ -125,46 +212,63 @@ route(/^$/, () => {
     try {
       const j = JSON.parse(await f.text()); if (j.app !== 'surgystudy' || !j.datos) throw 0;
       if (!confirm('¿Reemplazar el progreso de este dispositivo con el del respaldo?')) return;
-      S = Object.assign({ srs: {}, res: {}, casos: {}, exams: [], extra: {}, visto: {}, radq: {} }, j.datos); save(); toast('Progreso cargado'); render();
+      S = Object.assign({ srs: {}, res: {}, casos: {}, exams: [], extra: {}, visto: {}, radq: {}, xp: 0, dias: {} }, j.datos); save(); toast('Progreso cargado'); render();
     } catch (er) { toast('Ese archivo no es un respaldo de SurgyStudy'); }
   });
 });
 
+// ═════════ MÓDULOS
+route(/^mods$/, () => {
+  const mods = D.modulos.map(m => {
+    const n = (m.temas || []).length;
+    return `<button class="tile ${n ? '' : 'off'}" data-go="m/${m.id}"><span class="ico ${n ? 'c-teal' : ''}" style="${n ? 'background:rgba(45,212,191,.12)' : ''}">${modIc(m.id)}</span><b>${esc(m.nombre)}</b><span>${n ? n + (n === 1 ? ' tema' : ' temas') : 'Próximamente'}</span></button>`;
+  }).join('');
+  page('Módulos', null, `<p class="muted small" style="margin:2px 2px 14px">${D.modulos.length} módulos de cirugía general. Cada guía que subas se convierte en un tema completo.</p><div class="grid">${mods}</div>${footer}`, 'mods');
+});
+
 // ═════════ MÓDULO
 route(/^m\/([\w-]+)$/, id => {
-  const m = D.modulos.find(x => x.id === id); if (!m) return go('');
+  const m = D.modulos.find(x => x.id === id); if (!m) return go('mods');
   const temas = (m.temas || []).map(tid => D.temas[tid]).filter(Boolean);
   const body = temas.length ? temas.map(t => {
     const tm = topicMastery(t);
-    return `<button class="sec" data-go="t/${t.id}"><span class="n">${m.icono}</span><span class="t"><b>${esc(t.titulo)}</b><span class="muted small">${t.secciones.length} secciones · ${tm.done}/${t.secciones.length} practicadas</span><div class="bar"><i style="width:${(tm.avg || 0) * 100}%"></i></div></span><span class="pct">${pctTxt(tm.avg)}</span></button>`;
-  }).join('') : `<div class="card"><h3>Próximamente</h3><p class="muted">Cuando subas una guía de este módulo, la app generará aquí el tema completo: secciones, tarjetas, ejercicios, audio, casos clínicos, actualización y examen.</p></div>`;
-  const nr = (D.rad ? D.rad.pats : []).filter(p => p.m === m.id).length;
-  page(m.nombre, '', `<h2>Temas</h2>${body}${nr ? `<h2>Imágenes</h2><button class="sec" data-go="rad/m/${m.id}"><span class="n">🩻</span><span class="t"><b>Atlas de radiología del módulo</b><span class="muted small">${nr} patologías · quiz de identificación</span></span><span class="pct">›</span></button>` : ''}`);
+    return `<button class="sec" data-go="t/${t.id}">${ring(tm.avg, 54, 6, Math.round((tm.avg || 0) * 100))}<span class="t"><b>${esc(t.titulo)}</b><span class="muted small">${t.secciones.length} secciones · ${tm.done}/${t.secciones.length} practicadas</span></span>${ic('chevron-right')}</button>`;
+  }).join('') : `<div class="card"><h3>Próximamente</h3><p class="muted" style="margin:0">Cuando subas una guía de este módulo, la app generará aquí el tema completo: secciones, tarjetas, ejercicios, audio, casos clínicos, actualización y examen.</p></div>`;
+  const nr = R.pats.filter(p => p.m === m.id).length;
+  page(m.nombre, 'mods', `<div class="unit"><span class="ico" style="width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.18);display:grid;place-items:center;color:#fff">${modIc(m.id)}</span><div><div class="lbl">Módulo</div><h3>${esc(m.nombre)}</h3></div></div>
+    <h2>Temas</h2>${body}${nr ? `<h2>Imágenes</h2><button class="sec" data-go="rad/m/${m.id}"><span class="n" style="color:var(--violet);background:rgba(167,139,250,.14)">${ic('scan-line')}</span><span class="t"><b>Atlas de radiología del módulo</b><span class="muted small">${nr} patologías · quiz de identificación</span></span>${ic('chevron-right')}</button>` : ''}`, 'mods');
 });
 
-// ═════════ TEMA
+// ═════════ TEMA: camino de secciones (Ruta del residente)
 route(/^t\/(\w+)$/, tid => {
   const t = D.temas[tid]; if (!t) return go('');
   const tm = topicMastery(t), due = dueCards(t).length, nw = newCards(t).length;
-  const mins = Math.round(t.secciones.reduce((n, s) => n + s.audio.split(/\s+/).length, 0) / 150);
-  const casosHechos = t.casos.filter(c => S.casos[t.id + ':' + c.id]).length;
-  const secs = t.secciones.map(s => {
-    const m = mastery(t.id, s.id);
-    return `<button class="sec" data-go="t/${t.id}/s/${s.id}"><span class="n">${s.num}</span><span class="t"><b>${esc(s.titulo)}</b><span class="muted small">Págs. ${s.pags} · ${s.cards.length} tarjetas · ${s.actividades.length} ejercicios</span><div class="bar"><i style="width:${(m || 0) * 100}%"></i></div></span><span class="pct">${pctTxt(m)}</span></button>`;
+  const AU = (D.audio || {})[t.id];
+  const mins = Math.round(AU ? Object.values(AU.secs).reduce((a, s) => a + s.dur, 0) / 60 : t.secciones.reduce((n, s) => n + s.audio.split(/\s+/).length, 0) / 150);
+  const casosHechos = t.casos.filter(c => S.casos[t.id + ':' + c.id] != null).length;
+  const curIdx = t.secciones.findIndex(s => mastery(t.id, s.id) == null);
+  const OFF = [0, 56, 84, 56, 0, -56, -84, -56];
+  const steps = t.secciones.map((s, k) => {
+    const m = mastery(t.id, s.id), st = m != null && m >= 0.8 ? 'done' : m != null ? 'prog' : k === curIdx ? 'cur' : '';
+    return `<div class="step" style="transform:translateX(${OFF[k % 8]}px)">${st === 'cur' ? `<span class="bubble">${k ? 'SIGUE AQUÍ' : 'EMPIEZA'}</span>` : ''}
+      <button class="node ${st}" data-go="t/${t.id}/s/${s.id}" aria-label="Sección ${s.num}: ${esc(s.titulo)}">${ic(st === 'done' ? 'check' : st === 'prog' ? 'book-open' : st === 'cur' ? 'star' : 'book-marked')}${m != null ? `<span class="crown">${Math.round(m * 100)}</span>` : ''}</button>
+      <div class="nm">${s.num}. ${esc(s.titulo)}</div><div class="sub">págs. ${esc(s.pags)}</div></div>`;
   }).join('');
+  const k2 = t.secciones.length;
   page(t.titulo, 'm/' + t.modulo, `
-    <div class="card"><div class="kind">${esc((D.modulos.find(m => m.id === t.modulo) || {}).nombre || '')}</div><h3>${esc(t.titulo)}</h3><p class="muted small" style="margin:0 0 10px">${esc(t.subtitulo)}</p>
-      <div class="row"><div style="flex:1"><div class="bar"><i style="width:${(tm.avg || 0) * 100}%"></i></div><div class="muted small" style="margin-top:4px">Dominio del tema · ${tm.done}/${t.secciones.length} secciones practicadas</div></div><div class="score" style="font-size:28px">${pctTxt(tm.avg)}</div></div>
-      <div class="muted small" style="margin-top:8px">Fuente: ${esc(t.fuente)}</div></div>
-    <div class="actions">
-      <button class="act" data-go="t/${t.id}/audio"><span class="ic">🎧</span><b>Clase en audio</b><span>${t.secciones.length} capítulos · ≈ ${mins} min</span></button>
-      <button class="act" data-go="t/${t.id}/casos"><span class="ic">🩻</span><b>Casos clínicos</b><span>${casosHechos}/${t.casos.length} completados</span></button>
-      <button class="act" data-go="t/${t.id}/repaso"><span class="ic">🗂️</span><b>Repaso espaciado</b><span>${due} pendientes · ${nw} nuevas</span></button>
-      <button class="act" data-go="t/${t.id}/examen"><span class="ic">📝</span><b>Examen</b><span>${allMcq(t, true).length} preguntas en el banco</span></button>
-      <button class="act" data-go="t/${t.id}/imagenes" style="grid-column:1/-1"><span class="ic">🖼️</span><b>Imágenes reales</b><span>${(t.imagenes || []).length} patologías del atlas de radiología · quiz de identificación</span></button>
-      <button class="act" data-go="t/${t.id}/update" style="grid-column:1/-1"><span class="ic">🆕</span><b>Actualización (últimos 3 años)</b><span>${t.actualizacion.articulos.length} artículos de PubMed · qué cambió respecto a tu guía</span></button>
+    <div class="unit"><div style="flex:1;min-width:0"><div class="lbl">${esc((D.modulos.find(m => m.id === t.modulo) || {}).nombre || '')}</div><h3>${esc(t.titulo)}</h3>
+      <div class="small" style="color:rgba(255,255,255,.85);margin-top:2px">${tm.done}/${t.secciones.length} secciones practicadas</div></div>${ring(tm.avg, 64, 7, Math.round((tm.avg || 0) * 100), '#fbbf24')}</div>
+    <div class="two" style="margin-top:14px">
+      <button class="tile" data-go="t/${t.id}/audio"><span class="ico c-teal">${ic('headphones')}</span><b>Clase en audio</b><span>${t.secciones.length} capítulos · ${mins} min</span></button>
+      <button class="tile" data-go="t/${t.id}/repaso"><span class="ico c-amb">${ic('repeat')}</span><b>Repaso</b><span>${due} pendientes · ${nw} nuevas</span></button>
+      <button class="tile" data-go="t/${t.id}/imagenes"><span class="ico c-vio">${ic('scan-line')}</span><b>Imágenes reales</b><span>${(t.imagenes || []).length} patologías · quiz</span></button>
+      <button class="tile" data-go="t/${t.id}/update"><span class="ico c-sky">${ic('sparkles')}</span><b>Actualización</b><span>${t.actualizacion.articulos.length} artículos · 3 años</span></button></div>
+    <h2>Tu ruta</h2>
+    <div class="path">${steps}
+      <div class="step" style="transform:translateX(${OFF[k2 % 8]}px)"><button class="node case" data-go="t/${t.id}/casos" aria-label="Casos clínicos">${ic('activity')}</button><div class="nm">Casos clínicos</div><div class="sub">${casosHechos}/${t.casos.length} completados</div></div>
+      <div class="step" style="transform:translateX(${OFF[(k2 + 1) % 8]}px)"><button class="node boss" data-go="t/${t.id}/examen" aria-label="Examen">${ic('trophy')}</button><div class="nm">Examen del tema</div><div class="sub">${allMcq(t, true).length} preguntas</div></div>
     </div>
-    <h2>Secciones</h2>${secs}${footer}`);
+    <p class="muted small" style="text-align:center">${esc(t.subtitulo)}<br>Fuente: ${esc(t.fuente)}</p>${footer}`);
 });
 
 // ═════════ SECCIÓN (lectura · tarjetas · práctica)
@@ -173,23 +277,26 @@ route(/^t\/(\w+)\/s\/(\w+)(?:\/(\w+))?$/, (tid, sid, tab) => {
   tab = tab || 'lectura';
   const idx = t.secciones.indexOf(s), next = t.secciones[idx + 1];
   const main = page(`${s.num}. ${s.titulo}`, 't/' + t.id, `
-    <div class="tabs">${[['lectura', 'Lectura'], ['tarjetas', 'Tarjetas'], ['practica', 'Práctica']].map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-go="t/${t.id}/s/${s.id}/${k}">${l}</button>`).join('')}</div>
+    <div class="tabs">${[['lectura', 'Lectura', 'book-open'], ['tarjetas', 'Tarjetas', 'layers'], ['practica', 'Práctica', 'target']].map(([k, l, i]) => `<button class="${k === tab ? 'on' : ''}" data-go="t/${t.id}/s/${s.id}/${k}">${ic(i)}${l}</button>`).join('')}</div>
     <div id="body"></div>`);
   const body = $('#body', main);
   if (tab === 'lectura') {
-    S.visto[s.id] = 1; save();
-    body.innerHTML = `<button class="btn block" data-go="t/${t.id}/audio/${s.id}" style="margin-bottom:12px">🎧 Escuchar esta sección</button>` +
+    S.visto[s.id] = 1; S.ultimo = { t: t.id, s: s.id }; save();
+    body.innerHTML = `<button class="btn block" data-go="t/${t.id}/audio/${s.id}" style="margin-bottom:12px">${ic('headphones')}Escuchar esta sección</button>` +
       s.lectura.map(b => b.tipo
-        ? `<div class="call ${b.tipo} read"><div class="lb">${{ perla: '✓ PERLA', ojo: '! OJO', nota: 'i NOTA' }[b.tipo]}${pagTag(b.pag)}</div>${b.p}</div>`
+        ? `<div class="call ${b.tipo} read"><div class="lb">${{ perla: ic('lightbulb') + 'PERLA', ojo: ic('triangle-alert') + 'OJO', nota: ic('info') + 'NOTA' }[b.tipo]}${pagTag(b.pag)}</div>${b.p}</div>`
         : `<div class="card read"><h4>${esc(b.h)}${pagTag(b.pag)}</h4>${/^\s*</.test(b.p) ? b.p : `<p>${b.p}</p>`}</div>`).join('') +
-      `<button class="btn pri block" data-go="t/${t.id}/s/${s.id}/practica">Practicar esta sección →</button>`;
+      `<button class="btn pri block" data-go="t/${t.id}/s/${s.id}/practica">${ic('target')}Practicar esta sección</button>`;
   } else if (tab === 'tarjetas') {
-    flashSession(body, shuffle(s.cards), () => `<div class="card" style="text-align:center"><h3>Tarjetas repasadas</h3><p class="muted">Quedaron programadas en tu repaso espaciado según cómo las calificaste.</p><button class="btn pri" data-go="t/${t.id}/s/${s.id}/practica">Ir a la práctica →</button></div>`);
+    S.ultimo = { t: t.id, s: s.id }; save();
+    flashSession(body, shuffle(s.cards), n => result(1, 'Tarjetas repasadas', 'Quedaron programadas en tu repaso espaciado según cómo las calificaste.', n, `<button class="btn pri block" data-go="t/${t.id}/s/${s.id}/practica">${ic('target')}Ir a la práctica</button>`));
   } else {
-    runActivities(body, t, s.actividades, res => {
+    S.ultimo = { t: t.id, s: s.id }; save();
+    runActivities(body, t, s.actividades, (res, xp) => {
       const sc = res.reduce((a, b) => a + b, 0) / res.length;
-      body.innerHTML = `<div class="card" style="text-align:center"><div class="kind">Práctica terminada</div><div class="score">${Math.round(sc * 100)} %</div><p class="muted">${res.filter(x => x >= 0.99).length} de ${res.length} ejercicios perfectos. Dominio de la sección: ${pctTxt(mastery(t.id, s.id))}.</p>
-        <div class="actions"><button class="btn" data-go="t/${t.id}/s/${s.id}/lectura">Releer</button>${next ? `<button class="btn pri" data-go="t/${t.id}/s/${next.id}">Siguiente sección →</button>` : `<button class="btn pri" data-go="t/${t.id}/examen">Ir al examen →</button>`}</div></div>`;
+      body.innerHTML = result(sc, 'Práctica terminada', `${res.filter(x => x >= 0.99).length} de ${res.length} ejercicios perfectos · dominio de la sección ${pctTxt(mastery(t.id, s.id))}`, xp,
+        `<div class="two"><button class="btn" data-go="t/${t.id}/s/${s.id}/lectura">${ic('rotate-ccw')}Releer</button>${next ? `<button class="btn pri" data-go="t/${t.id}/s/${next.id}">Siguiente${ic('arrow-right')}</button>` : `<button class="btn pri" data-go="t/${t.id}/examen">${ic('trophy')}Examen</button>`}</div>
+        <button class="btn block" style="margin-top:10px" data-go="t/${t.id}">${ic('layers')}Volver a la ruta</button>`);
       body.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
     }, true);
   }
@@ -198,18 +305,18 @@ route(/^t\/(\w+)\/s\/(\w+)(?:\/(\w+))?$/, (tid, sid, tab) => {
 
 // ───────── Sesión de tarjetas
 function flashSession(el, cards, endHtml) {
-  let i = 0, shown = false;
+  let i = 0, shown = false, xpN = 0;
   function draw() {
-    if (i >= cards.length) { el.innerHTML = endHtml(); el.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go))); return; }
+    if (i >= cards.length) { el.innerHTML = endHtml(xpN); el.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go))); return; }
     const c = cards[i];
     el.innerHTML = `<div class="prog"><span>${i + 1}/${cards.length}</span><div class="bar"><i style="width:${i / cards.length * 100}%"></i></div></div>
-      <div class="card flash" id="fc"><div>${esc(c.q)}</div>${shown ? `<div class="a">${esc(c.a)}</div><div class="muted small" style="margin-top:8px">${pagTag(c.pag)}</div>` : `<div class="muted small" style="margin-top:14px">Toca para ver la respuesta</div>`}</div>
-      ${shown ? `<div class="rate">${['Otra vez', 'Difícil', 'Bien', 'Fácil'].map((l, g) => `<button class="r${g}" data-g="${g}">${l}<small>${ivlLabel(c.id, g)}</small></button>`).join('')}</div>` : `<button class="btn pri block" id="show">Mostrar respuesta</button>`}`;
+      <div class="card flash" id="fc"><div class="kind" style="justify-content:center">${ic('brain', 'width:15px;height:15px')}Tarjeta</div><div>${esc(c.q)}</div>${shown ? `<div class="a">${esc(c.a)}</div><div class="muted small" style="margin-top:8px">${pagTag(c.pag)}</div>` : `<div class="muted small" style="margin-top:16px;font-weight:500">Toca para ver la respuesta</div>`}</div>
+      ${shown ? `<div class="rate">${['Otra vez', 'Difícil', 'Bien', 'Fácil'].map((l, g) => `<button class="r${g}" data-g="${g}">${l}<small>${ivlLabel(c.id, g)}</small></button>`).join('')}</div>` : `<button class="b3" id="show">Mostrar respuesta</button>`}`;
     const flip = () => { shown = true; draw(); };
     $('#fc', el).addEventListener('click', () => { if (!shown) flip(); });
     if (!shown) $('#show', el).addEventListener('click', flip);
     el.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => {
-      const g = +b.dataset.g; rate(c.id, g);
+      const g = +b.dataset.g; rate(c.id, g); xpN += g >= 2 ? 3 : 1;
       if (g === 0) cards.push(c); // vuelve al final de la sesión
       i++; shown = false; draw();
     }));
@@ -219,15 +326,17 @@ function flashSession(el, cards, endHtml) {
 
 // ───────── Motor de actividades
 function runActivities(el, t, acts, onDone, doRecord) {
-  let i = 0; const res = [];
+  let i = 0, xp = 0; const res = [];
+  const BIEN = ['¡Excelente!', '¡Muy bien!', '¡Correcto!', '¡Así se hace!'];
   function draw() {
-    if (i >= acts.length) return onDone(res);
-    el.innerHTML = `<div class="prog"><span>${i + 1}/${acts.length}</span><div class="bar"><i style="width:${i / acts.length * 100}%"></i></div></div><div class="card" id="act"></div><div id="nx"></div>`;
+    if (i >= acts.length) return onDone(res, xp);
+    el.innerHTML = `<div class="prog"><span>${i + 1}/${acts.length}</span><div class="bar"><i style="width:${Math.max(4, i / acts.length * 100)}%"></i></div><span class="hearts c-amb" style="color:var(--amber)">${ic('zap', 'width:16px;height:16px')}${xp}</span></div><div class="card" id="act"></div>`;
     const a = acts[i];
     RENDER[a.tipo]($('#act', el), a, score => {
       res.push(score); if (doRecord) record(t.id, a.sec, score);
-      $('#nx', el).innerHTML = `<button class="btn pri block">${i + 1 < acts.length ? 'Siguiente →' : 'Ver resultado'}</button>`;
-      $('#nx button', el).addEventListener('click', () => { i++; draw(); window.scrollTo(0, 0); });
+      const g = Math.round(Math.max(0, Math.min(1, score)) * 10); xp += g;
+      const ok = score >= 0.99;
+      sheet(ok, ok ? BIEN[Math.floor(Math.random() * BIEN.length)] : score >= 0.5 ? 'Casi: revisa la explicación' : 'Revisa la explicación', i + 1 < acts.length ? 'Continuar' : 'Ver resultado', () => { i++; draw(); window.scrollTo(0, 0); }, g);
     });
   }
   draw();
@@ -236,12 +345,12 @@ const KIND = { mcq: 'Opción múltiple', cloze: 'Completa', order: 'Ordena los p
 const RENDER = {
   mcq(el, a, done) {
     const ops = shuffle(a.ops.map((t, k) => ({ t, k })));
-    el.innerHTML = `<div class="kind">${KIND.mcq}</div><p class="q">${esc(a.q)}</p>${ops.map((o, n) => `<button class="opt" data-n="${n}">${esc(o.t)}</button>`).join('')}<div id="fb"></div>`;
+    el.innerHTML = `<div class="kind">${KIND.mcq}</div><p class="q">${esc(a.q)}</p>${ops.map((o, n) => `<button class="opt" data-n="${n}"><span class="lt">${'ABCDEF'[n]}</span>${esc(o.t)}</button>`).join('')}<div id="fb"></div>`;
     el.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => {
       const o = ops[+b.dataset.n], ok = o.k === a.ok;
       el.querySelectorAll('.opt').forEach((x, n) => { x.disabled = true; if (ops[n].k === a.ok) x.classList.add('ok'); });
       if (!ok) b.classList.add('bad');
-      $('#fb', el).innerHTML = `<div class="fb ${ok ? 'ok' : 'bad'}"><b class="h">${ok ? '✓ Correcto' : '✗ Incorrecto'}</b>${esc(a.exp)} ${pagTag(a.pag)}</div>`;
+      $('#fb', el).innerHTML = `<div class="fb ${ok ? 'ok' : 'bad'}"><b class="h">${ok ? ic('circle-check') + 'Correcto' : ic('circle-x') + 'Incorrecto'}</b>${esc(a.exp)} ${pagTag(a.pag)}</div>`;
       done(ok ? 1 : 0);
     }));
   },
@@ -261,7 +370,7 @@ const RENDER = {
         if (!good) inp.insertAdjacentHTML('afterend', `<span class="sol">${esc(alts[0])}</span>`);
       });
       const sc = ok / ins.length;
-      $('#fb', el).innerHTML = `<div class="fb ${sc === 1 ? 'ok' : 'bad'}"><b class="h">${sc === 1 ? '✓ Correcto' : `${ok} de ${ins.length} correctos`}</b>${pagTag(a.pag)}</div>`;
+      $('#fb', el).innerHTML = `<div class="fb ${sc === 1 ? 'ok' : 'bad'}"><b class="h">${sc === 1 ? ic('circle-check') + 'Correcto' : `${ok} de ${ins.length} correctos`}</b>${pagTag(a.pag)}</div>`;
       el.querySelector('.actions').remove(); done(sc);
     }
     $('#chk', el).addEventListener('click', () => check(false));
@@ -283,7 +392,7 @@ const RENDER = {
       let ok = 0;
       el.innerHTML = `<div class="kind">${KIND.order}</div><p class="q">${esc(a.q)}</p><ol class="olist">${chosen.map((c, n) => { const g = c.k === n; if (g) ok++; return `<li class="${g ? 'ok' : 'bad'}"><span class="k">${n + 1}</span><span>${esc(c.t)}</span></li>`; }).join('')}</ol>`;
       const sc = ok / a.pasos.length;
-      el.insertAdjacentHTML('beforeend', sc === 1 ? `<div class="fb ok"><b class="h">✓ Orden correcto</b>${pagTag(a.pag)}</div>` :
+      el.insertAdjacentHTML('beforeend', sc === 1 ? `<div class="fb ok"><b class="h">${ic('circle-check')}Orden correcto</b>${pagTag(a.pag)}</div>` :
         `<div class="fb bad"><b class="h">${ok} de ${a.pasos.length} en su lugar. El orden correcto:</b><ol style="margin:6px 0 0;padding-left:20px">${a.pasos.map(p => `<li>${esc(p)}</li>`).join('')}</ol>${pagTag(a.pag)}</div>`);
       done(sc);
     }
@@ -306,7 +415,7 @@ const RENDER = {
         selL = null; matched++;
         if (matched === L.length) {
           const sc = L.length / (L.length + errors);
-          $('#fb', el).innerHTML = `<div class="fb ${errors ? 'bad' : 'ok'}"><b class="h">${errors ? `Completado con ${errors} error${errors > 1 ? 'es' : ''}` : '✓ Todo emparejado sin errores'}</b>${pagTag(a.pag)}</div>`;
+          $('#fb', el).innerHTML = `<div class="fb ${errors ? 'bad' : 'ok'}"><b class="h">${errors ? `Completado con ${errors} error${errors > 1 ? 'es' : ''}` : ic('circle-check') + 'Todo emparejado sin errores'}</b>${pagTag(a.pag)}</div>`;
           done(sc);
         }
       } else {
@@ -355,12 +464,12 @@ const RENDER = {
       const want = a.preguntas[i][1], got = g.dataset.id;
       if (got === want) {
         ok++; svg.querySelectorAll(`[data-id="${want}"]`).forEach(x => x.classList.add('hit-ok'));
-        $('#fb', el).innerHTML = `<div class="fb ok"><b class="h">✓ ${esc(NAMES[want])}</b></div>`;
+        $('#fb', el).innerHTML = `<div class="fb ok"><b class="h">${ic('circle-check')}${esc(NAMES[want])}</b></div>`;
         setTimeout(() => { i++; ask(); }, 900);
       } else {
         svg.querySelectorAll(`[data-id="${got}"]`).forEach(x => x.classList.add('hit-bad'));
         svg.querySelectorAll(`[data-id="${want}"]`).forEach(x => x.classList.add('hint'));
-        $('#fb', el).innerHTML = `<div class="fb bad"><b class="h">✗ Eso es: ${esc(NAMES[got])}</b>La respuesta está marcada con línea discontinua: ${esc(NAMES[want])}.</div><button class="btn block">Continuar</button>`;
+        $('#fb', el).innerHTML = `<div class="fb bad"><b class="h">${ic('circle-x')}Eso es: ${esc(NAMES[got])}</b>La respuesta está marcada con línea discontinua: ${esc(NAMES[want])}.</div><button class="btn block">Continuar</button>`;
         $('#fb button', el).addEventListener('click', () => { i++; ask(); });
       }
     }));
@@ -414,49 +523,73 @@ route(/^t\/(\w+)\/repaso$/, tid => {
   const main = page('Repaso espaciado', 't/' + t.id, `<div id="b"></div>`);
   const b = $('#b', main);
   const session = shuffle(due).concat(nw.slice(0, Math.max(0, 15 - due.length)));
-  if (!session.length) { b.innerHTML = `<div class="card" style="text-align:center"><h3>¡Al día!</h3><p class="muted">No hay tarjetas pendientes. Vuelve mañana.</p></div>`; return; }
-  b.innerHTML = `<div class="card"><h3>Sesión de hoy</h3><p class="muted small" style="margin:0 0 10px">${due.length} pendientes de repaso · ${Math.min(nw.length, Math.max(0, 15 - due.length))} nuevas. Califica con honestidad: el intervalo se ajusta a tu memoria (Otra vez = vuelve en 10 min).</p><button class="btn pri block" id="go">Empezar</button></div>`;
-  $('#go', b).addEventListener('click', () => flashSession(b, session, () => `<div class="card" style="text-align:center"><h3>Sesión terminada</h3><p class="muted">Repasaste ${session.length} tarjetas. Las que marcaste «Otra vez» volverán pronto.</p><button class="btn pri" data-go="t/${t.id}">Volver al tema</button></div>`));
+  if (!session.length) { b.innerHTML = result(1, '¡Al día!', 'No hay tarjetas pendientes. Vuelve mañana o estudia una sección nueva.', 0, `<button class="btn pri block" data-go="t/${t.id}">${ic('layers')}Ir a la ruta</button>`); bindGo(b); return; }
+  const nn = Math.min(nw.length, Math.max(0, 15 - due.length));
+  b.innerHTML = `<div class="card" style="text-align:center;padding:22px 16px">${ring(due.length / Math.max(1, session.length), 120, 11, session.length, '#a78bfa')}
+    <h3 style="margin-top:12px">Sesión de hoy · ${esc(t.titulo)}</h3>
+    <div class="row" style="justify-content:center;gap:18px;margin:8px 0 12px"><span class="mono c-amb">${due.length} pendientes</span><span class="mono c-teal">${nn} nuevas</span></div>
+    <p class="muted small" style="margin:0 0 14px">Califica con honestidad: el intervalo se ajusta a tu memoria. «Otra vez» vuelve en 10 minutos.</p>
+    <button class="b3" id="go">Empezar</button></div>`;
+  $('#go', b).addEventListener('click', () => flashSession(b, session, xp => result(1, 'Sesión terminada', `Repasaste ${session.length} tarjetas. Las que marcaste «Otra vez» volverán pronto.`, xp, `<button class="btn pri block" data-go="t/${t.id}">${ic('layers')}Volver al tema</button>`)));
 });
 
-// ═════════ CASOS CLÍNICOS
+// ═════════ CASOS CLÍNICOS (monitor de quirófano)
 route(/^t\/(\w+)\/casos$/, tid => {
   const t = D.temas[tid]; if (!t) return go('');
-  page('Casos clínicos', 't/' + t.id, `<p class="muted">Toma decisiones paso a paso. Cada error se explica con la fuente de tu guía.</p>` + t.casos.map((c, k) => {
-    const r = S.casos[t.id + ':' + c.id];
-    return `<button class="sec" data-go="t/${t.id}/caso/${c.id}"><span class="n">${k + 1}</span><span class="t"><b>${esc(c.titulo)}</b><span class="muted small">${esc(c.nivel)}${r ? ` · último resultado ${Math.round(r * 100)} %` : ''}</span></span><span class="pct">${r ? '✓' : '›'}</span></button>`;
+  page('Casos clínicos', 't/' + t.id, `<p class="muted small" style="margin:2px 2px 14px">Toma decisiones paso a paso, con los signos vitales en pantalla. Cada error se explica con la página de tu guía.</p>` + t.casos.map((c, k) => {
+    const r = S.casos[t.id + ':' + c.id], v = vitals((c.nodos[c.inicio] || {}).datos);
+    return `<button class="mon" data-go="t/${t.id}/caso/${c.id}" style="display:block;width:100%;text-align:left;color:inherit">
+      <div class="row" style="justify-content:space-between"><span class="lbl">Caso ${k + 1} · ${esc(c.nivel)}</span>${r != null ? `<span class="mono small c-mon">${ic('circle-check', 'width:15px;height:15px')} ${Math.round(r * 100)}%</span>` : `<span class="live">NUEVO</span>`}</div>
+      <div style="font-weight:700;margin:6px 0 2px;line-height:1.35">${esc(c.titulo)}</div><div class="vitals">${vitHtml(v)}</div></button>`;
   }).join(''));
 });
 route(/^t\/(\w+)\/caso\/(\w+)$/, (tid, cid) => {
   const t = D.temas[tid]; const c = t && t.casos.find(x => x.id === cid); if (!c) return go('');
-  const main = page('Caso clínico', 't/' + t.id + '/casos', `<div class="kind">${esc(c.nivel)}</div><h3 style="margin-bottom:12px">${esc(c.titulo)}</h3><div class="trail" id="trail"></div><div id="node"></div>`);
-  let decisions = 0, firstTry = 0; const trail = [];
+  const main = page('Caso clínico', 't/' + t.id + '/casos', `<div class="casebar"><span id="stp">PASO 1</span><span class="c-red" style="display:flex;align-items:center;gap:5px">${ic('timer', 'width:15px;height:15px')}<span id="tmr">00:00</span></span></div>
+    <div id="vit"></div><div class="kind">${esc(c.nivel)}</div><h3 style="margin-bottom:12px">${esc(c.titulo)}</h3><div class="trail" id="trail"></div><div id="node"></div>`);
+  let decisions = 0, firstTry = 0, step = 0; const trail = [], V = {};
+  const t0 = Date.now();
+  const tm = setInterval(() => { const s2 = Math.floor((Date.now() - t0) / 1000), e = $('#tmr', main); if (e) e.textContent = String(Math.floor(s2 / 60)).padStart(2, '0') + ':' + String(s2 % 60).padStart(2, '0'); }, 1000);
+  cleanup = () => clearInterval(tm);
+  function monitor() {
+    if (!Object.keys(V).length) { $('#vit', main).innerHTML = ''; return; }
+    const sys = V.pa ? +V.pa.split('/')[0] : null;
+    const tile = (lb, val, cls, extra) => `<div class="mon"><div class="lbl">${lb}</div><div class="v ${cls}">${val || '—'}</div>${extra || ''}</div>`;
+    const fourth = V.fr ? tile('FR', V.fr, 'c-amb') : V.gcs ? tile('Glasgow', V.gcs, 'c-vio') : tile('FR', '', 'c-amb');
+    $('#vit', main).innerHTML = `<div class="vgrid">${tile('FC', V.fc, 'c-mon', V.fc ? ecgSvg(true, 28) : '')}${tile('PA', V.pa ? V.pa.replace('/', '<small>/') + '</small>' : '', 'c-red', sys && sys < 90 ? '<div class="mono small c-red">▼ hipotensión</div>' : '')}${tile('SpO₂', V.sat, 'c-sky')}${fourth}</div>`;
+  }
   function show(nid) {
     const n = c.nodos[nid], el = $('#node', main);
-    $('#trail', main).innerHTML = trail.map(x => `<div>${x}</div>`).join('');
+    $('#trail', main).innerHTML = trail.join('');
     if (n.fin) {
+      clearInterval(tm);
       const sc = decisions ? firstTry / decisions : 1;
       S.casos[t.id + ':' + c.id] = sc; save(); record(t.id, 'casos', sc);
-      el.innerHTML = `<div class="card"><div class="kind">Caso terminado</div><div class="score">${Math.round(sc * 100)} %</div><p class="muted small">${firstTry} de ${decisions} decisiones correctas al primer intento</p><p>${esc(n.texto)}</p></div>
-        <div class="actions"><button class="btn" id="again">Repetir</button><button class="btn pri" data-go="t/${t.id}/casos">Otros casos</button></div>`;
+      $('#stp', main).textContent = 'CASO TERMINADO';
+      el.innerHTML = result(sc, 'Caso terminado', `${firstTry} de ${decisions} decisiones correctas al primer intento · tiempo ${$('#tmr', main).textContent}`, Math.round(sc * 10), '') +
+        `<div class="card read"><h4>Desenlace y lecciones</h4><p>${esc(n.texto)}</p></div>
+        <div class="two"><button class="btn" id="again">${ic('rotate-ccw')}Repetir</button><button class="btn pri" data-go="t/${t.id}/casos">${ic('activity')}Otros casos</button></div>`;
       $('#again', el).addEventListener('click', () => render());
-      el.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
+      bindGo(el);
       return;
     }
-    decisions++; let tries = 0;
-    el.innerHTML = `<div class="card"><p style="margin-top:0">${esc(n.texto)}</p>${n.datos ? `<div class="datos">${n.datos.map(d => `<span>${esc(d)}</span>`).join('')}</div>` : ''}<p class="q" style="margin-top:12px">${esc(n.pregunta)}</p>
-      ${n.ops.map((o, k) => `<button class="opt" data-k="${k}">${esc(o.t)}</button>`).join('')}<div id="fb"></div></div>`;
+    decisions++; step++; let tries = 0;
+    Object.assign(V, vitals(n.datos)); monitor();
+    $('#stp', main).textContent = 'PASO ' + step;
+    el.innerHTML = `<p class="narr">${esc(n.texto)}</p>${n.datos ? `<div class="datos">${n.datos.map(d => `<span>${esc(d)}</span>`).join('')}</div>` : ''}<p class="q">${esc(n.pregunta)}</p>
+      ${n.ops.map((o, k) => `<button class="opt" data-k="${k}"><span class="lt">${'ABCDEF'[k]}</span>${esc(o.t)}</button>`).join('')}<div id="fb"></div>`;
     el.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => {
       const o = n.ops[+b.dataset.k]; tries++;
       if (o.ok) {
         if (tries === 1) firstTry++;
         el.querySelectorAll('.opt').forEach(x => x.disabled = true); b.classList.add('ok');
-        $('#fb', el).innerHTML = `<div class="fb ok"><b class="h">✓ Buena decisión</b>${esc(o.fb)} ${pagTag(o.pag)}</div><button class="btn pri block">Continuar →</button>`;
-        $('#fb button', el).addEventListener('click', () => { trail.push('✓ ' + esc(o.t)); show(o.ir); window.scrollTo(0, 0); });
+        $('#fb', el).innerHTML = `<div class="fb ok"><b class="h">${ic('circle-check')}Buena decisión</b>${esc(o.fb)} ${pagTag(o.pag)}</div>`;
+        sheet(true, tries === 1 ? 'Buena decisión' : 'Ahora sí', 'Continuar', () => { trail.push(`<div class="c-mon">${ic('circle-check')}<span>${esc(o.t)}</span></div>`); show(o.ir); window.scrollTo(0, 0); });
       } else {
         b.classList.add('bad'); b.disabled = true;
-        $('#fb', el).innerHTML = `<div class="fb bad"><b class="h">✗ Piénsalo otra vez</b>${esc(o.fb)} ${pagTag(o.pag)}</div>` + (o.ir ? `<button class="btn block">Ver qué pasa →</button>` : '');
-        if (o.ir) $('#fb button', el).addEventListener('click', () => { trail.push('✗ ' + esc(o.t)); show(o.ir); window.scrollTo(0, 0); });
+        $('#fb', el).innerHTML = `<div class="fb bad"><b class="h">${ic('circle-x')}Piénsalo otra vez</b>${esc(o.fb)} ${pagTag(o.pag)}</div>`;
+        if (o.ir) sheet(false, 'Decisión equivocada', 'Ver qué pasa', () => { trail.push(`<div class="c-red">${ic('circle-x')}<span>${esc(o.t)}</span></div>`); show(o.ir); window.scrollTo(0, 0); });
+        else $('#fb', el).scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
     }));
   }
@@ -470,14 +603,14 @@ route(/^t\/(\w+)\/update(?:\/(practica))?$/, (tid, pr) => {
   if (pr) {
     const main = page('Practicar lo nuevo', 't/' + t.id + '/update', '<div id="b"></div>');
     const b = $('#b', main);
-    runActivities(b, t, u.preguntas, res => {
-      b.innerHTML = `<div class="card" style="text-align:center"><div class="score">${Math.round(res.reduce((x, y) => x + y, 0) / res.length * 100)} %</div><p class="muted">Las tarjetas «NUEVO» ya están en tu repaso espaciado.</p><button class="btn pri" data-go="t/${t.id}">Volver al tema</button></div>`;
+    runActivities(b, t, u.preguntas, (res, xp) => {
+      b.innerHTML = result(res.reduce((x, y) => x + y, 0) / res.length, 'Lo nuevo, practicado', 'Las tarjetas «NUEVO» ya están en tu repaso espaciado.', xp, `<button class="btn pri block" data-go="t/${t.id}">${ic('layers')}Volver al tema</button>`);
       b.querySelectorAll('[data-go]').forEach(x => x.addEventListener('click', () => go(x.dataset.go)));
     }, true);
     return;
   }
   page('Actualización', 't/' + t.id, `
-    <div class="card"><div class="row"><span class="badge new">Últimos 3 años</span>${u.pendiente ? '<span class="badge bajo">Pendiente de tu revisión</span>' : ''}</div>
+    <div class="card"><div class="row" style="gap:8px"><span class="badge new">${ic('sparkles', 'width:13px;height:13px')}Últimos 3 años</span>${u.pendiente ? '<span class="badge bajo">Pendiente de tu revisión</span>' : ''}</div>
       <p class="small muted" style="margin:10px 0 0"><b>Búsqueda:</b> ${esc(u.busqueda)} Actualizado el ${esc(u.fecha)}.</p>
       <p class="small muted" style="margin:6px 0 0">Resúmenes basados en los abstracts de PubMed (texto completo solo cuando es de acceso libre). Verifica cada dato en el artículo antes de usarlo en la práctica.</p></div>
     ${u.articulos.map(a => `<div class="card read">
@@ -485,8 +618,8 @@ route(/^t\/(\w+)\/update(?:\/(practica))?$/, (tid, pr) => {
       <p style="margin:0 0 6px;font-weight:600">${esc(a.cita)}</p>
       <ul>${a.puntos.map(p => `<li>${esc(p)}</li>`).join('')}</ul>
       <div class="change"><b>¿Qué cambia respecto a tu guía?</b><br>${a.cambio}</div>
-      <p class="small" style="margin:10px 0 0"><a href="https://pubmed.ncbi.nlm.nih.gov/${a.pmid}/" target="_blank" rel="noopener">Ver en PubMed (PMID ${a.pmid}) ↗</a></p></div>`).join('')}
-    <button class="btn pri block" data-go="t/${t.id}/update/practica">Practicar lo nuevo (${u.preguntas.length} preguntas + ${u.cards.length} tarjetas)</button>${footer}`);
+      <p class="small" style="margin:10px 0 0"><a href="https://pubmed.ncbi.nlm.nih.gov/${a.pmid}/" target="_blank" rel="noopener">Ver en PubMed (PMID ${a.pmid})</a></p></div>`).join('')}
+    <button class="btn pri block" data-go="t/${t.id}/update/practica">${ic('target')}Practicar lo nuevo (${u.preguntas.length} preguntas + ${u.cards.length} tarjetas)</button>${footer}`);
 });
 
 // ═════════ EXAMEN
@@ -495,21 +628,21 @@ route(/^t\/(\w+)\/examen$/, tid => {
   const main = page('Examen', 't/' + t.id, '<div id="b"></div>');
   const b = $('#b', main);
   const last = S.exams.filter(e => e.t === t.id).slice(-3).reverse();
-  b.innerHTML = `<div class="card"><h3>Configura tu examen</h3><p class="muted small">Preguntas al azar del banco del tema. Sin ayuda durante el examen; al final ves tu nivel por sección y la explicación de cada error.</p>
-    <div class="kind" style="margin-top:12px">Número de preguntas</div><div class="chips" id="nq">${[10, 20, 40].map(n => `<button class="chip ${n === 20 ? 'sel' : ''}" data-n="${n}" style="${n === 20 ? 'border-color:var(--primary);background:var(--primary-soft)' : ''}">${n}</button>`).join('')}</div>
-    <label class="row small" style="margin-top:12px"><input type="checkbox" id="upd" checked> Incluir preguntas de la actualización</label>
-    <button class="btn pri block" id="start" style="margin-top:14px">Empezar examen</button></div>
-    ${last.length ? `<h2>Últimos exámenes</h2>${last.map(e => `<div class="card row"><span style="flex:1">${new Date(e.d).toLocaleDateString('es')}</span><b>${Math.round(e.p * 100)} %</b></div>`).join('')}` : ''}`;
+  b.innerHTML = `<div class="card"><div class="row" style="margin-bottom:6px"><span class="tile" style="padding:0;min-height:0;border:0;background:none"><span class="ico" style="background:linear-gradient(135deg,#f472b6,#a78bfa);color:#fff;margin:0">${ic('trophy')}</span></span><h3 style="margin:0">Configura tu examen</h3></div><p class="muted small">Preguntas al azar del banco del tema. Sin ayuda durante el examen; al final ves tu nivel por sección y la explicación de cada error.</p>
+    <div class="kind" style="margin-top:12px">Número de preguntas</div><div class="chips" id="nq">${[10, 20, 40].map(n => `<button class="chip mono ${n === 20 ? 'sel' : ''}" data-n="${n}" style="min-width:64px;text-align:center">${n}</button>`).join('')}</div>
+    <label class="row small" style="margin-top:14px"><input type="checkbox" id="upd" checked> Incluir preguntas de la actualización</label>
+    <button class="b3" id="start" style="margin-top:16px">Empezar examen</button></div>
+    ${last.length ? `<h2>Últimos exámenes</h2>${last.map(e => `<div class="card row"><span style="flex:1">${new Date(e.d).toLocaleDateString('es')}</span><b class="mono c-pink">${Math.round(e.p * 100)}%</b></div>`).join('')}` : ''}`;
   let N = 20;
-  b.querySelectorAll('[data-n]').forEach(x => x.addEventListener('click', () => { N = +x.dataset.n; b.querySelectorAll('[data-n]').forEach(y => y.style.cssText = ''); x.style.cssText = 'border-color:var(--primary);background:var(--primary-soft)'; }));
+  b.querySelectorAll('[data-n]').forEach(x => x.addEventListener('click', () => { N = +x.dataset.n; b.querySelectorAll('[data-n]').forEach(y => y.classList.remove('sel')); x.classList.add('sel'); }));
   $('#start', b).addEventListener('click', () => {
     const qs = shuffle(allMcq(t, $('#upd', b).checked)).slice(0, N).map(q => ({ q, ops: shuffle(q.ops.map((x, k) => ({ x, k }))), ans: null }));
     let i = 0;
     function draw() {
       const it = qs[i];
       b.innerHTML = `<div class="prog"><span>${i + 1}/${qs.length}</span><div class="bar"><i style="width:${i / qs.length * 100}%"></i></div></div>
-        <div class="card"><div class="examq">${esc(secName(t, it.q.sec))}</div><p class="q">${esc(it.q.q)}</p>${it.ops.map((o, n) => `<button class="opt ${it.ans === n ? 'sel' : ''}" data-n="${n}">${esc(o.x)}</button>`).join('')}</div>
-        <div class="actions"><button class="btn" id="prev" ${i ? '' : 'disabled'}>‹ Anterior</button><button class="btn pri" id="nxt" ${it.ans == null ? 'disabled' : ''}>${i + 1 < qs.length ? 'Siguiente ›' : 'Terminar'}</button></div>`;
+        <div class="card"><div class="examq">${esc(secName(t, it.q.sec))}</div><p class="q">${esc(it.q.q)}</p>${it.ops.map((o, n) => `<button class="opt ${it.ans === n ? 'sel' : ''}" data-n="${n}"><span class="lt">${'ABCDEF'[n]}</span>${esc(o.x)}</button>`).join('')}</div>
+        <div class="actions"><button class="btn" id="prev" ${i ? '' : 'disabled'}>${ic('chevron-left')}Anterior</button><button class="btn pri" id="nxt" ${it.ans == null ? 'disabled' : ''}>${i + 1 < qs.length ? 'Siguiente' + ic('chevron-right') : 'Terminar'}</button></div>`;
       b.querySelectorAll('.opt').forEach(x => x.addEventListener('click', () => { it.ans = +x.dataset.n; draw(); }));
       $('#prev', b).addEventListener('click', () => { i--; draw(); });
       $('#nxt', b).addEventListener('click', () => { if (i + 1 < qs.length) { i++; draw(); window.scrollTo(0, 0); } else finish(); });
@@ -526,12 +659,12 @@ route(/^t\/(\w+)\/examen$/, tid => {
       wrong.forEach(it => { const id = 'x:' + it.q.id; if (!ex.some(c => c.id === id)) ex.push({ id, q: it.q.q, a: it.q.ops[it.q.ok] + ' — ' + it.q.exp, pag: it.q.pag, sec: it.q.sec }); S.srs[id] = { reps: 0, ivl: 0, ease: 2.3, due: Date.now() }; });
       const p = ok / qs.length; S.exams.push({ t: t.id, d: Date.now(), p }); save();
       const secs = Object.entries(bySec).sort((a, b2) => a[1][0] / a[1][1] - b2[1][0] / b2[1][1]);
-      b.innerHTML = `<div class="card" style="text-align:center"><div class="kind">Resultado</div><div class="score">${Math.round(p * 100)} %</div><p class="muted">${ok} de ${qs.length} correctas · ${p >= .85 ? 'Excelente dominio' : p >= .7 ? 'Buen nivel: repasa los puntos débiles' : 'Necesitas reforzar: empieza por las secciones de abajo'}</p></div>
-        <h2>Tu nivel por sección</h2><div class="card">${secs.map(([s, v]) => `<div style="margin-bottom:10px"><div class="row small"><span style="flex:1">${esc(secName(t, s))}</span><b>${v[0]}/${v[1]}</b></div><div class="bar"><i style="width:${v[0] / v[1] * 100}%;background:${v[0] / v[1] >= .7 ? 'var(--ok)' : 'var(--bad)'}"></i></div></div>`).join('')}</div>
+      b.innerHTML = result(p, 'Resultado del examen', `${ok} de ${qs.length} correctas · ${p >= .85 ? 'Excelente dominio' : p >= .7 ? 'Buen nivel: repasa los puntos débiles' : 'Necesitas reforzar: empieza por las secciones de abajo'}`, ok * 10, '') + `
+        <h2>Tu nivel por sección</h2><div class="card">${secs.map(([s, v]) => `<div style="margin-bottom:10px"><div class="row small"><span style="flex:1">${esc(secName(t, s))}</span><b class="mono">${v[0]}/${v[1]}</b></div><div class="bar"><i style="width:${v[0] / v[1] * 100}%;background:${v[0] / v[1] >= .7 ? 'linear-gradient(90deg,#2dd4bf,#34d399)' : 'linear-gradient(90deg,#f87171,#f472b6)'}"></i></div></div>`).join('')}</div>
         ${wrong.length ? `<h2>Tus errores, explicados</h2><div class="card">${wrong.map((it, k) => `<div class="${k ? 'wrong' : ''}"><div class="examq">${esc(secName(t, it.q.sec))} ${pagTag(it.q.pag)}</div><p style="margin:0 0 6px;font-weight:600">${esc(it.q.q)}</p>
           <div class="small" style="color:var(--bad)">Tu respuesta: ${esc(it.ops[it.ans].x)}</div><div class="small" style="color:var(--ok);font-weight:700">Correcta: ${esc(it.q.ops[it.q.ok])}</div>
           <div class="fb ok" style="margin-bottom:0"><b class="h">Por qué</b>${esc(it.q.exp)}</div>
-          <button class="btn block small ai" style="margin-top:8px">💬 Explícamelo de otra forma</button></div>`).join('')}
+          <button class="btn block small ai" style="margin-top:8px">${ic('message-circle')}Explícamelo de otra forma</button></div>`).join('')}
           <p class="muted small" style="margin:12px 0 0">Las ${wrong.length} preguntas falladas se añadieron a tu repaso espaciado.</p></div>` : ''}
         <div class="actions"><button class="btn" data-go="t/${t.id}">Volver al tema</button><button class="btn pri" data-go="t/${t.id}/repaso">Repasar errores</button></div>`;
       b.querySelectorAll('[data-go]').forEach(x => x.addEventListener('click', () => go(x.dataset.go)));
@@ -555,11 +688,13 @@ route(/^t\/(\w+)\/audio(?:\/(\w+))?$/, (tid, sid) => {
   const minsOf = c => MP3 ? AU.secs[c.s.id].dur / 60 : c.s.audio.split(/\s+/).length / 150;
   const total = Math.round(chaps.reduce((n, c) => n + minsOf(c), 0));
   const A = { ch: Math.max(0, t.secciones.findIndex(s => s.id === sid)), se: 0, playing: false, rate: 1, voice: null, tok: 0 };
-  b.innerHTML = `<div class="card"><div class="kind" id="chn"></div><h3 id="cht"></h3>
-      <div class="player"><button class="sk" id="pv" aria-label="Capítulo anterior">⏮</button><button class="play" id="pp" aria-label="Reproducir">▶</button><button class="sk" id="nx" aria-label="Capítulo siguiente">⏭</button></div>
-      <div class="ctrl"><label>Velocidad <select id="rt">${[0.8, 0.9, 1, 1.15, 1.3, 1.5].map(r => `<option value="${r}" ${r === 1 ? 'selected' : ''}>${r}×</option>`).join('')}</select></label>${MP3 ? `<span class="small muted">🎙️ Voz natural</span>` : `<label>Voz <select id="vc"></select></label>`}</div></div>
-    <div class="card"><div class="transcript" id="tr"></div></div>
-    <h2>Capítulos · clase completa ≈ ${total} min</h2><div class="card" style="padding:4px 14px" id="chl"></div>
+  b.innerHTML = `<div style="text-align:center"><div class="art"><div class="eq" id="eq">${'<i></i>'.repeat(7)}</div></div>
+      <h3 id="cht" style="font-size:20px"></h3><div class="muted small" id="chn"></div>
+      ${MP3 ? `<div class="bar" style="margin-top:16px;height:6px"><i id="apb" style="width:0%"></i></div><div class="ptime"><span id="at0">0:00</span><span id="at1">0:00</span></div>` : ''}
+      <div class="player"><button class="sk" id="pv" aria-label="Capítulo anterior">${ic('skip-back')}</button><button class="play" id="pp" aria-label="Reproducir">${ic('play')}</button><button class="sk" id="nx" aria-label="Capítulo siguiente">${ic('skip-forward')}</button></div>
+      <div class="ctrl"><label>Velocidad <select id="rt">${[0.8, 0.9, 1, 1.15, 1.3, 1.5].map(r => `<option value="${r}" ${r === 1 ? 'selected' : ''}>${r}×</option>`).join('')}</select></label>${MP3 ? `<span class="row" style="gap:5px">${ic('mic', 'width:16px;height:16px')}Voz natural</span>` : `<label>Voz <select id="vc"></select></label>`}</div></div>
+    <div class="card" style="margin-top:16px"><div class="transcript" id="tr"></div></div>
+    <h2>Capítulos · clase completa ${total} min</h2><div class="card" style="padding:4px 14px" id="chl"></div>
     <p class="muted small">${MP3 ? 'Toca cualquier frase para saltar a ella. El audio se guarda en el teléfono y sigue sonando con la pantalla apagada.' : 'Usa la voz de tu teléfono.'}</p>`;
   function voices() {
     const vs = synth.getVoices().filter(v => /^es/i.test(v.lang));
@@ -571,7 +706,7 @@ route(/^t\/(\w+)\/audio(?:\/(\w+))?$/, (tid, sid) => {
   if (!MP3) { voices(); synth.onvoiceschanged = voices; }
   function drawChap() {
     const c = chaps[A.ch];
-    $('#chn', b).textContent = `Capítulo ${A.ch + 1} de ${chaps.length} · ≈ ${Math.max(1, Math.round(minsOf(c)))} min`;
+    $('#chn', b).textContent = `${t.titulo} · capítulo ${A.ch + 1} de ${chaps.length} · ${Math.max(1, Math.round(minsOf(c)))} min`;
     $('#cht', b).textContent = c.s.titulo;
     $('#tr', b).innerHTML = c.sents.map((x, k) => `<span data-k="${k}">${esc(x)} </span>`).join('');
     $('#tr', b).querySelectorAll('span').forEach(sp => sp.addEventListener('click', () => { A.se = +sp.dataset.k; restart(true); }));
@@ -582,7 +717,8 @@ route(/^t\/(\w+)\/audio(?:\/(\w+))?$/, (tid, sid) => {
   function hi() {
     $('#tr', b).querySelectorAll('span').forEach(sp => sp.classList.toggle('cur', +sp.dataset.k === A.se && A.playing));
     const cur = $('#tr span.cur', b); if (cur) { const box = $('#tr', b); box.scrollTop = cur.offsetTop - box.offsetTop - 40; }
-    $('#pp', b).textContent = A.playing ? '❚❚' : '▶';
+    $('#pp', b).innerHTML = ic(A.playing ? 'pause' : 'play'); $('#pp', b).setAttribute('aria-label', A.playing ? 'Pausar' : 'Reproducir');
+    $('#eq', b).classList.toggle('on', A.playing);
   }
   let speak = function () {
     if (!A.playing) return;
@@ -613,6 +749,8 @@ route(/^t\/(\w+)\/audio(?:\/(\w+))?$/, (tid, sid) => {
     au.addEventListener('timeupdate', () => {
       const ts = cur().t; let k = 0; while (k + 1 < ts.length && ts[k + 1] <= au.currentTime + 0.05) k++;
       if (k !== A.se) { A.se = k; hi(); }
+      const d = au.duration || cur().dur, mmss = x => Math.floor(x / 60) + ':' + String(Math.floor(x % 60)).padStart(2, '0');
+      $('#apb', b).style.width = (au.currentTime / d * 100) + '%'; $('#at0', b).textContent = mmss(au.currentTime); $('#at1', b).textContent = mmss(d);
     });
     au.addEventListener('ended', () => { if (A.ch + 1 < chaps.length) { A.ch++; A.se = 0; drawChap(); speak(); } else { A.playing = false; A.ch = 0; A.se = 0; drawChap(); } });
     au.addEventListener('pause', () => { if (A.playing && !au.ended && document.hidden === false && au.currentTime > 0 && !A._own) { /* pausa desde los controles del sistema */ A.playing = false; hi(); } A._own = false; });
@@ -705,25 +843,25 @@ function paintImgs(el, list) {
 function zoom(src) {
   if (!src) return;
   const z = document.createElement('div'); z.className = 'zoom';
-  z.innerHTML = `<img src="${esc(src)}" alt=""><button class="btn" aria-label="Cerrar">✕ Cerrar</button>`;
+  z.innerHTML = `<img src="${esc(src)}" alt=""><button class="btn" aria-label="Cerrar">${ic('x')}Cerrar</button>`;
   z.addEventListener('click', () => z.remove()); document.body.appendChild(z);
 }
 const modNombre = id => (D.modulos.find(m => m.id === id) || {}).nombre || id;
 const radMods = () => D.modulos.map(m => ({ m, pats: R.pats.filter(p => p.m === m.id && patN(p)) })).filter(x => x.pats.length);
 function citaHtml(it) {
-  return `<details class="cita"><summary>${it.lib ? '📕 Libro · ' : '🔓 Acceso abierto · '}fuente</summary>${esc(it.cita)}${it.lic ? `<br>${esc(it.lic)}` : ''}${it.lib ? '<br>Uso educativo privado del grupo; no redistribuir.' : ''}</details>`;
+  return `<details class="cita"><summary>${it.lib ? 'Libro · ' : 'Acceso abierto · '}fuente</summary>${esc(it.cita)}${it.lic ? `<br>${esc(it.lic)}` : ''}${it.lib ? '<br>Uso educativo privado del grupo; no redistribuir.' : ''}</details>`;
 }
 function bindGo(el) { el.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go))); }
 
 route(/^rad$/, async () => {
   await loadKey();
   const tot = R.pats.reduce((n, p) => n + patN(p), 0);
-  const main = page('Atlas de radiología', '', `
-    <div class="card"><div class="kind">Banco de imágenes de SurgyCalc</div><p class="muted small" style="margin:0">${R.pats.length} patologías · ${tot.toLocaleString('es')} imágenes reales (TC, radiografía, ecografía, endoscopia…) con su pie de figura y su fuente.</p>
-      ${libOn() ? `<p class="small" style="margin:8px 0 0;color:var(--ok)">✓ Imágenes de libros activadas en este dispositivo.</p>`
-                : `<button class="btn block" data-go="rad/clave" style="margin-top:10px">🔑 Activar imágenes de libros (${R.pats.reduce((n, p) => n + p.l, 0).toLocaleString('es')})</button>`}</div>
+  const main = page('Atlas de radiología', null, `
+    <div class="card"><div class="kind">${ic('scan-line', 'width:15px;height:15px')}Banco de imágenes de SurgyCalc</div><p class="muted small" style="margin:0">${R.pats.length} patologías · ${tot.toLocaleString('es')} imágenes reales (TC, radiografía, ecografía, endoscopia…) con su pie de figura y su fuente.</p>
+      ${libOn() ? `<p class="small row" style="margin:10px 0 0;color:var(--ok);gap:6px">${ic('lock-open', 'width:16px;height:16px')}Imágenes de libros activadas en este dispositivo.</p>`
+                : `<button class="btn block" data-go="rad/clave" style="margin-top:12px">${ic('key-round')}Activar imágenes de libros (${R.pats.reduce((n, p) => n + p.l, 0).toLocaleString('es')})</button>`}</div>
     <h2>Por módulo</h2>
-    ${radMods().map(({ m, pats }) => `<button class="sec" data-go="rad/m/${m.id}"><span class="n">${m.icono}</span><span class="t"><b>${esc(m.nombre)}</b><span class="muted small">${pats.length} patologías · ${pats.reduce((n, p) => n + patN(p), 0)} imágenes</span></span><span class="pct">›</span></button>`).join('')}${footer}`);
+    ${radMods().map(({ m, pats }) => `<button class="sec" data-go="rad/m/${m.id}"><span class="n" style="color:var(--violet);background:rgba(167,139,250,.14)">${modIc(m.id)}</span><span class="t"><b>${esc(m.nombre)}</b><span class="muted small">${pats.length} patologías · ${pats.reduce((n, p) => n + patN(p), 0)} imágenes</span></span>${ic('chevron-right')}</button>`).join('')}${footer}`, 'rad');
 });
 
 route(/^rad\/clave$/, () => {
@@ -749,10 +887,10 @@ route(/^rad\/m\/([\w-]+)$/, async mid => {
   const pats = R.pats.filter(p => p.m === mid && patN(p)); if (!pats.length) return go('rad');
   const q = S.radq['m:' + mid];
   const main = page(modNombre(mid), 'rad', `
-    <button class="btn pri block" data-go="rad/q/m/${mid}" style="margin-bottom:6px">🎯 Quiz: identifica la patología</button>
-    <p class="muted small" style="margin:0 0 12px;text-align:center">${q ? `Último: ${Math.round(q.p * 100)} % · ${q.n} quizzes hechos` : 'Imagen real → eliges el diagnóstico entre 4 opciones'}</p>
+    <button class="btn pri block" data-go="rad/q/m/${mid}" style="margin-bottom:8px">${ic('target')}Quiz: identifica la patología</button>
+    <p class="muted small" style="margin:0 0 12px;text-align:center">${q ? `Último: ${Math.round(q.p * 100)} % · ${q.n} quizzes hechos` : 'Imagen real y eliges el diagnóstico entre 4 opciones'}</p>
     <h2>Patologías</h2>
-    ${pats.map(p => `<button class="sec" data-go="rad/p/${p.id}"><span class="t"><b>${esc(p.t)}</b><span class="muted small">${patN(p)} imágenes · ${esc(p.mods.slice(0, 4).join(', '))}</span></span><span class="pct">›</span></button>`).join('')}${footer}`);
+    ${pats.map(p => `<button class="sec" data-go="rad/p/${p.id}"><span class="t"><b>${esc(p.t)}</b><span class="muted small">${patN(p)} imágenes · ${esc(p.mods.slice(0, 4).join(', '))}</span></span>${ic('chevron-right')}</button>`).join('')}${footer}`);
 });
 
 route(/^rad\/p\/([\w-]+)$/, async pid => {
@@ -816,8 +954,8 @@ route(/^rad\/q\/(m|t)\/([\w-]+)$/, async (kind, id) => {
       b.querySelectorAll('.opt').forEach((y, n) => { y.disabled = true; if (Q.ops[n] === Q.meta) y.classList.add('ok'); });
       if (!ok) x.classList.add('bad');
       res.push(ok ? 1 : 0);
-      $('#fb', b).innerHTML = `<div class="fb ${ok ? 'ok' : 'bad'}"><b class="h">${ok ? '✓ Correcto' : '✗ Era: ' + esc(Q.meta.t)}</b>${esc(Q.it.pie)}</div>${citaHtml(Q.it)}`;
-      $('#nx', b).innerHTML = `<div class="actions"><button class="btn" data-go="rad/p/${Q.meta.id}">Ver el atlas</button><button class="btn pri" id="sig">${i + 1 < N ? 'Siguiente →' : 'Ver resultado'}</button></div>`;
+      $('#fb', b).innerHTML = `<div class="fb ${ok ? 'ok' : 'bad'}"><b class="h">${ok ? ic('circle-check') + 'Correcto' : ic('circle-x') + 'Era: ' + esc(Q.meta.t)}</b>${esc(Q.it.pie)}</div>${citaHtml(Q.it)}`;
+      $('#nx', b).innerHTML = `<div class="actions"><button class="btn" data-go="rad/p/${Q.meta.id}">${ic('image')}Atlas</button><button class="btn pri" id="sig">${i + 1 < N ? 'Siguiente' + ic('arrow-right') : 'Ver resultado'}</button></div>`;
       bindGo($('#nx', b));
       $('#sig', b).addEventListener('click', () => { i++; if (i < N) { draw(); window.scrollTo(0, 0); } else end(); });
     }));
@@ -825,8 +963,8 @@ route(/^rad\/q\/(m|t)\/([\w-]+)$/, async (kind, id) => {
   function end() {
     const p = res.reduce((a, c) => a + c, 0) / res.length, k = kind + ':' + id;
     S.radq[k] = { p, n: ((S.radq[k] || {}).n || 0) + 1 }; save();
-    b.innerHTML = `<div class="card" style="text-align:center"><div class="kind">Quiz terminado</div><div class="score">${Math.round(p * 100)} %</div><p class="muted">${res.filter(x => x).length} de ${res.length} imágenes identificadas.</p>
-      <div class="actions"><button class="btn" data-go="${back}">Volver</button><button class="btn pri" id="otra">Otro quiz</button></div></div>`;
+    b.innerHTML = result(p, 'Quiz terminado', `${res.filter(x => x).length} de ${res.length} imágenes identificadas.`, 0,
+      `<div class="actions"><button class="btn" data-go="${back}">${ic('chevron-left')}Volver</button><button class="btn pri" id="otra">${ic('rotate-ccw')}Otro quiz</button></div>`);
     bindGo(b); $('#otra', b).addEventListener('click', render);
   }
   draw();
@@ -838,10 +976,10 @@ route(/^t\/(\w+)\/imagenes$/, async tid => {
   await loadKey();
   const pats = R.pats.filter(p => (t.imagenes || []).includes(p.id) && patN(p));
   const main = page('Imágenes · ' + t.titulo, 't/' + tid, `
-    ${pats.length >= 2 ? `<button class="btn pri block" data-go="rad/q/t/${tid}" style="margin-bottom:12px">🎯 Quiz de imágenes de este tema</button>` : ''}
-    ${!libOn() ? `<button class="btn block" data-go="rad/clave" style="margin-bottom:12px">🔑 Activar imágenes de libros</button>` : ''}
+    ${pats.length >= 2 ? `<button class="btn pri block" data-go="rad/q/t/${tid}" style="margin-bottom:12px">${ic('target')}Quiz de imágenes de este tema</button>` : ''}
+    ${!libOn() ? `<button class="btn block" data-go="rad/clave" style="margin-bottom:12px">${ic('key-round')}Activar imágenes de libros</button>` : ''}
     <h2>Patologías relacionadas en el atlas</h2>
-    ${pats.map(p => `<button class="sec" data-go="rad/p/${p.id}"><span class="t"><b>${esc(p.t)}</b><span class="muted small">${esc(modNombre(p.m))} · ${patN(p)} imágenes</span></span><span class="pct">›</span></button>`).join('') || '<div class="card muted">Aún no hay imágenes enlazadas a este tema.</div>'}
+    ${pats.map(p => `<button class="sec" data-go="rad/p/${p.id}"><span class="t"><b>${esc(p.t)}</b><span class="muted small">${esc(modNombre(p.m))} · ${patN(p)} imágenes</span></span>${ic('chevron-right')}</button>`).join('') || '<div class="card muted">Aún no hay imágenes enlazadas a este tema.</div>'}
     <p class="muted small">Los esquemas propios del tema (zonas del cuello, corte axial C6) están en los ejercicios de cada sección.</p>${footer}`);
 });
 
