@@ -1,0 +1,33 @@
+// SurgyStudy: guarda la app en el teléfono para que abra sin internet.
+// App (html, js, datos): primero la red, para recibir versiones nuevas; sin señal, la copia guardada.
+// Imágenes y audios: primero la copia guardada (no cambian), y se guardan la primera vez que se ven.
+const APP = 'surgystudy-app';
+const MEDIA = 'surgystudy-media';
+const ARCHIVOS = ['./', './index.html', './app.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png',
+  './data/modulos.js', './data/tc-1.js', './data/tc-2.js', './data/tc-3.js', './data/radiologia.js'];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(APP).then(c => Promise.all(ARCHIVOS.map(a => c.add(a).catch(() => {})))).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); });
+
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  const media = /\.(webp|png|jpe?g|mp3|m4a|ogg)$/i.test(url.pathname) && !/icon-/.test(url.pathname);
+  if (url.origin !== self.location.origin && !media) return;   // Supabase (datos, sesión) no pasa por aquí
+  if (media) {
+    e.respondWith(caches.open(MEDIA).then(c => c.match(req).then(hit => hit || fetch(req).then(res => {
+      if (res && res.ok) c.put(req, res.clone());
+      return res;
+    }))));
+    return;
+  }
+  e.respondWith(
+    fetch(req).then(res => {
+      if (res && res.ok) { const copia = res.clone(); caches.open(APP).then(c => c.put(req, copia)); }
+      return res;
+    }).catch(() => caches.match(req).then(r => r || (req.mode === 'navigate' ? caches.match('./index.html') : undefined)))
+  );
+});
