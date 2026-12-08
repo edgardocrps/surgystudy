@@ -79,7 +79,7 @@ Y el precio del retraso es alto. En la serie de Lucas y Ledgerwood, de mil novec
     { h: 'Porciones', pag: 6, p: `Mide 25–30 cm (unos doce traveses de dedo: <i>duodeni</i>, «doce cada uno»). Empieza a la derecha de la columna, a nivel de <b>L1</b> (Jurkovich, 2016).
       <table><tr><th>Porción</th><th>Situación</th><th>Datos quirúrgicos</th></tr>
       <tr><td>D1 superior</td><td>Casi toda intraperitoneal</td><td>Del píloro al cruce del colédoco y la arteria gastroduodenal</td></tr>
-      <tr><td>D2 descendente</td><td>Retroperitoneal; 7–8 cm</td><td>Ampolla en la pared medial; papila menor 2 cm proximal. Es la porción que moviliza el Kocher</td></tr>
+      <tr><td>D2 descendente</td><td>Retroperitoneal; 7–8 cm</td><td>Ampolla en la pared medial, en la unión D2–D3 (según la guía); papila menor 2 cm proximal. Es la porción que moviliza el Kocher</td></tr>
       <tr><td>D3 transversa</td><td>Retroperitoneal; 12 cm</td><td>Por detrás: uréter, VCI, columna y aorta. Por delante: arteria y vena mesentéricas superiores. Termina en el borde izquierdo de L3</td></tr>
       <tr><td>D4 ascendente</td><td>Retroperitoneal proximal, intraperitoneal distal; 2–3 cm</td><td>Llega al ligamento de Treitz</td></tr></table>` },
     { h: 'Tres rasgos con consecuencia quirúrgica', pag: 6, p: `<ul>
