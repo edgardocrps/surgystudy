@@ -46,8 +46,32 @@ function toast(msg) {
   document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
 }
 
+// ───────── Temas: índice liviano (data/indice.js) y carga del tema completo al abrirlo
+const IX = D.indice || {};
+D.temas = D.temas || {};
+D.modulos.forEach(m => { m.temas = Object.values(IX).filter(x => x.modulo === m.id).map(x => x.id); });
+const loading = {};
+function loadTema(tid) {
+  if (D.temas[tid] && D.temas[tid]._ok) return Promise.resolve(D.temas[tid]);
+  const x = IX[tid]; if (!x) return Promise.reject(new Error('tema'));
+  if (!loading[tid]) {
+    loading[tid] = x.files.reduce((p, f) => p.then(() => new Promise((ok, ko) => {
+      const s = document.createElement('script'); s.src = f; s.onload = ok; s.onerror = ko; document.head.appendChild(s);
+    })), Promise.resolve()).then(() => { prep(D.temas[tid]); D.temas[tid]._ok = 1; return D.temas[tid]; })
+      .catch(e => { delete loading[tid]; throw e; });
+  }
+  return loading[tid];
+}
+// Cuentas que no necesitan el tema completo
+const secIds = t => t.secciones ? t.secciones.map(s => s.id) : t.secs.map(s => s[0]);
+function dueN(tid) {
+  const now = Date.now(); let n = 0;
+  for (const k in S.srs) if ((k.startsWith(tid + ':') || k.startsWith('x:' + tid + ':')) && S.srs[k].due <= now) n++;
+  return n;
+}
+
 // ───────── Preparar datos: ids estables para tarjetas y actividades
-Object.values(D.temas).forEach(t => {
+function prep(t) {
   t.secciones.forEach((s, si) => {
     s.num = si + 1;
     s.cards = s.tarjetas.map((c, i) => ({ id: `${t.id}:${s.id}:f${i}`, q: c[0], a: c[1], pag: c[2], sec: s.id }));
@@ -58,7 +82,7 @@ Object.values(D.temas).forEach(t => {
     u.cards = u.tarjetas.map((c, i) => ({ id: `${t.id}:update:f${i}`, q: c[0], a: c[1], pag: c[2], sec: 'update' }));
     u.preguntas.forEach((a, i) => { a.id = `${t.id}:update:a${i}`; a.sec = 'update'; });
   }
-});
+}
 const secName = (t, id) => id === 'update' ? 'Actualización' : (t.secciones.find(s => s.id === id) || {}).titulo || id;
 function allCards(t) {
   let c = [];
@@ -86,8 +110,8 @@ function mastery(tid, sec) {
   return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 }
 function topicMastery(t) {
-  const v = t.secciones.map(s => mastery(t.id, s.id)).filter(x => x != null);
-  return { avg: v.length ? v.reduce((x, y) => x + y, 0) / t.secciones.length : null, done: v.length };
+  const ids = secIds(t), v = ids.map(s => mastery(t.id, s)).filter(x => x != null);
+  return { avg: v.length ? v.reduce((x, y) => x + y, 0) / ids.length : null, done: v.length };
 }
 
 // ───────── Repetición espaciada (SM-2 simplificado; en la app final: FSRS)
@@ -113,6 +137,13 @@ function go(h) { location.hash = h; }
 function render() {
   if (cleanup) { try { cleanup(); } catch (e) {} cleanup = null; }
   const h = location.hash.replace(/^#\/?/, '');
+  // Tema aún no cargado: se descarga y se vuelve a pintar
+  const need = /^(?:t|rad\/q\/t)\/(\w+)/.exec(h);
+  if (need && IX[need[1]] && !(D.temas[need[1]] || {})._ok) {
+    page(IX[need[1]].titulo, '', `<div class="card result"><div class="kind" style="justify-content:center">Cargando tema</div>${ecgSvg(true)}</div>`);
+    loadTema(need[1]).then(() => { if (location.hash.replace(/^#\/?/, '') === h) render(); }, () => { toast('Sin conexión: este tema aún no está guardado en el teléfono'); go(''); });
+    return;
+  }
   for (const [re, fn] of routes) { const m = h.match(re); if (m) { fn.apply(null, m.slice(1)); window.scrollTo(0, 0); return; } }
   go('');
 }
@@ -156,31 +187,33 @@ function result(sc, title, sub, xp, btns) {
     ${xp ? `<div class="xpgain">${ic('zap', 'width:16px;height:16px')}+${xp} XP</div>` : ''}<p class="muted" style="margin:6px 0 16px">${esc(sub)}</p>${btns || ''}</div>`;
 }
 function lastSection() {
-  const u = S.ultimo && D.temas[S.ultimo.t];
-  const t = u || Object.values(D.temas)[0]; if (!t) return null;
-  const s = (u && t.secciones.find(x => x.id === S.ultimo.s)) || t.secciones[0];
-  return { t, s };
+  const u = S.ultimo && IX[S.ultimo.t];
+  const t = u || Object.values(IX)[0]; if (!t) return null;
+  let k = u ? t.secs.findIndex(x => x[0] === S.ultimo.s) : 0; if (k < 0) k = 0;
+  return { t, s: { id: t.secs[k][0], titulo: t.secs[k][1], num: k + 1 } };
 }
 function activeCase() {
-  for (const t of Object.values(D.temas)) for (const c of t.casos || []) if (S.casos[t.id + ':' + c.id] == null) return { t, c };
-  const t = Object.values(D.temas)[0]; return t && t.casos && t.casos[0] ? { t, c: t.casos[0] } : null;
+  const L = lastSection(), order = Object.values(IX).sort((a, b) => (L && b.id === L.t.id) - (L && a.id === L.t.id));
+  for (const t of order) for (const c of t.casos || []) if (S.casos[t.id + ':' + c.id] == null) return { t, c };
+  const t = order[0]; return t && t.casos && t.casos[0] ? { t, c: t.casos[0] } : null;
 }
 route(/^rep$/, () => {
-  const best = Object.values(D.temas).map(t => [t.id, dueCards(t).length]).sort((x, y) => y[1] - x[1])[0];
+  const L = lastSection();
+  const best = Object.values(IX).map(t => [t.id, dueN(t.id) + (L && L.t.id === t.id ? 0.5 : 0)]).sort((x, y) => y[1] - x[1])[0];
   go(best ? 't/' + best[0] + '/repaso' : '');
 });
 
 // ═════════ INICIO (Aurora + monitor de Quirófano + XP de Ruta)
 route(/^$/, () => {
-  let due = 0; Object.values(D.temas).forEach(t => due += dueCards(t).length);
+  let due = 0; Object.values(IX).forEach(t => due += dueN(t.id));
   const h = new Date().getHours(), saludo = h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
   const n = S.dias[hoy()] || 0, meta = Math.min(1, n / META), rc = racha(), nivel = Math.floor((S.xp || 0) / 250) + 1;
   const ex = S.exams.slice(-1)[0];
   const L = lastSection(), C = activeCase();
   const lt = L ? topicMastery(L.t) : null;
-  const mins = Object.values(D.temas).reduce((m, t) => { const AU = (D.audio || {})[t.id]; return m + (AU ? Object.values(AU.secs).reduce((a, s) => a + s.dur, 0) / 60 : 0); }, 0);
+  const mins = L ? L.t.mins : 0, ntem = Object.keys(IX).length;
   const nimg = R.pats.reduce((a, p) => a + p.a + p.l, 0);
-  const cv = C ? vitals((C.c.nodos[C.c.inicio] || {}).datos) : {};
+  const cv = C ? vitals(C.c.datos) : {};
   page(null, null, `
     <div class="hello"><div><div class="lbl">${saludo}</div><div class="who">Guardia de estudio</div></div>
       <div class="stats"><span class="stat c-amb" title="Racha de días">${ic('flame')}${rc}</span><span class="stat c-sky" title="Experiencia">${ic('zap')}${S.xp || 0}</span></div></div>
@@ -198,7 +231,7 @@ route(/^$/, () => {
       <div style="font-weight:700;margin:6px 0 2px;line-height:1.35">${esc(C.c.titulo)}</div><div class="vitals">${vitHtml(cv)}</div>
       <button class="btn mon-b block" style="margin-top:10px" data-go="t/${C.t.id}/caso/${C.c.id}">${ic('activity')}Entrar al caso</button></div>` : ''}
     <div class="two">
-      ${L ? `<button class="tile" data-go="t/${L.t.id}/audio"><span class="ico c-teal">${ic('headphones')}</span><b>Clase en audio</b><span>${Math.round(mins)} min</span></button>` : ''}
+      ${L ? `<button class="tile" data-go="t/${L.t.id}/audio"><span class="ico c-teal">${ic('headphones')}</span><b>Clase en audio</b><span>${esc(L.t.titulo)} · ${Math.round(mins)} min</span></button>` : ''}
       <button class="tile" data-go="rad"><span class="ico c-vio">${ic('scan-line')}</span><b>Atlas</b><span>${nimg} imágenes</span></button></div>
     <h2>Respaldo</h2><div class="card">
       <div class="two"><button class="btn" id="exp">${ic('download')}Exportar</button><label class="btn" style="cursor:pointer">${ic('upload')}Importar<input type="file" id="imp" accept=".json,application/json" hidden></label></div></div>${footer}`, '');
@@ -229,10 +262,10 @@ route(/^mods$/, () => {
 // ═════════ MÓDULO
 route(/^m\/([\w-]+)$/, id => {
   const m = D.modulos.find(x => x.id === id); if (!m) return go('mods');
-  const temas = (m.temas || []).map(tid => D.temas[tid]).filter(Boolean);
+  const temas = (m.temas || []).map(tid => IX[tid]).filter(Boolean);
   const body = temas.length ? temas.map(t => {
     const tm = topicMastery(t);
-    return `<button class="sec" data-go="t/${t.id}">${ring(tm.avg, 54, 6, Math.round((tm.avg || 0) * 100))}<span class="t"><b>${esc(t.titulo)}</b><span class="muted small">${tm.done}/${t.secciones.length} secciones</span></span>${ic('chevron-right')}</button>`;
+    return `<button class="sec" data-go="t/${t.id}">${ring(tm.avg, 54, 6, Math.round((tm.avg || 0) * 100))}<span class="t"><b>${esc(t.titulo)}</b><span class="muted small">${tm.done}/${t.secs.length} secciones · ${t.mins} min</span></span>${ic('chevron-right')}</button>`;
   }).join('') : `<div class="card"><div class="meta">Sin temas todavía</div></div>`;
   const nr = R.pats.filter(p => p.m === m.id).length;
   page(m.nombre, 'mods', `<div class="unit"><span class="ico" style="width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.18);display:grid;place-items:center;color:#fff">${modIc(m.id)}</span><div><div class="lbl">Módulo</div><h3>${esc(m.nombre)}</h3></div></div>

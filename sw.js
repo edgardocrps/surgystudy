@@ -4,8 +4,8 @@
 const APP = 'surgystudy-app';
 const MEDIA = 'surgystudy-media';
 const ARCHIVOS = ['./', './index.html', './app.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png',
-  './icons.js?v=3', './app.js?v=3', './fonts/Sora-latin.woff2', './fonts/Sora-latin-ext.woff2', './fonts/JetBrainsMono-latin.woff2', './fonts/JetBrainsMono-latin-ext.woff2',
-  './data/modulos.js', './data/tc-1.js', './data/tc-2.js', './data/tc-3.js', './data/tc-audio.js', './data/radiologia.js'];
+  './icons.js?v=4', './app.js?v=4', './fonts/Sora-latin.woff2', './fonts/Sora-latin-ext.woff2', './fonts/JetBrainsMono-latin.woff2', './fonts/JetBrainsMono-latin-ext.woff2',
+  './data/modulos.js', './data/radiologia.js'];  // los temas (data/<id>-N.js) se guardan al abrirlos
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(APP).then(c => Promise.all(ARCHIVOS.map(a => c.add(a).catch(() => {})))).then(() => self.skipWaiting()));
