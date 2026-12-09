@@ -50,7 +50,27 @@ Una regla práctica para cerrar: el trayecto predice el vaso. La herida en la l�
       <tr><td>Golpe directo</td><td>Rotura de la vena renal izquierda sobre la aorta; rotura de AMS o VMS en la base del mesenterio; seudoaneurisma de aorta infrarrenal</td></tr>
       <tr><td>Penetrante</td><td>Colgajo de íntima, defecto lateral (hemorragia o hematoma pulsátil), sección completa, fístula arteriovenosa (rara)</td></tr>
       <tr><td>Iatrogénico</td><td>Angiografía, cateterismo, laparoscopia, cirugía pélvica o retroperitoneal, cirugía de disco, balón intraaórtico</td></tr></table>` },
-    { tipo: 'perla', pag: 4, p: '<b>El trayecto predice el vaso:</b> línea media → cava o aorta; transpélvica → vasos ilíacos; hipocondrio derecho → vasos renales, porta o cava infrahepática o retrohepática (Feliciano & Asensio, 2021, p. 749).' }
+    { tipo: 'perla', pag: 4, p: '<b>El trayecto predice el vaso:</b> línea media → cava o aorta; transpélvica → vasos ilíacos; hipocondrio derecho → vasos renales, porta o cava infrahepática o retrohepática (Feliciano & Asensio, 2021, p. 749).' },
+    { h: 'Glosario de siglas del tema', pag: 40, p: `<table><tr><th>Sigla</th><th>Significado</th></tr>
+      <tr><td>AAST</td><td>American Association for the Surgery of Trauma</td></tr>
+      <tr><td>ACS-TQIP</td><td>Trauma Quality Improvement Program del American College of Surgeons</td></tr>
+      <tr><td>AIS</td><td>Abbreviated Injury Scale</td></tr>
+      <tr><td>AMI / AMS</td><td>Arteria mesentérica inferior / superior</td></tr>
+      <tr><td>CG</td><td>Concentrado globular</td></tr>
+      <tr><td>DCR</td><td>Reanimación de control de daños (damage control resuscitation)</td></tr>
+      <tr><td>EVAR / TEVAR</td><td>Reparación endovascular de aorta abdominal / torácica</td></tr>
+      <tr><td>FAST</td><td>Ecografía focalizada en trauma</td></tr>
+      <tr><td>FAV</td><td>Fístula arteriovenosa</td></tr>
+      <tr><td>GDA</td><td>Arteria gastroduodenal</td></tr>
+      <tr><td>HPAF</td><td>Herida por arma de fuego</td></tr>
+      <tr><td>ISS</td><td>Injury Severity Score</td></tr>
+      <tr><td>NTDB</td><td>National Trauma Data Bank</td></tr>
+      <tr><td>PTFE</td><td>Politetrafluoroetileno</td></tr>
+      <tr><td>REBOA</td><td>Oclusión endovascular aórtica con balón para reanimación</td></tr>
+      <tr><td>RVM</td><td>Rotación visceral medial</td></tr>
+      <tr><td>TAC (cierre)</td><td>Cierre temporal del abdomen</td></tr>
+      <tr><td>VMI / VMS</td><td>Vena mesentérica inferior / superior</td></tr>
+      <tr><td>WTA</td><td>Western Trauma Association</td></tr></table>` }
   ],
   tarjetas: [
     ['¿Qué porcentaje de las heridas abdominales por arma de fuego lesiona un vaso abdominal con nombre?', '20–25 %. Arma blanca 10 % y trauma cerrado 5–10 % (pregunta de repaso 1).', 4],
@@ -79,7 +99,9 @@ Una regla práctica para cerrar: el trayecto predice el vaso. La herida en la l�
     { tipo: 'match', q: 'Une cada trayecto con el vaso que predice.', pag: 4, pares: [
       ['Línea media', 'Cava o aorta'], ['Transpélvico', 'Vasos ilíacos'], ['Hipocondrio derecho', 'Vasos renales, porta o cava retrohepática']] },
     { tipo: 'classify', q: '¿Arteria o vena entre las MÁS lesionadas?', cats: ['Arterias más lesionadas', 'Venas más lesionadas'], items: [['Ilíacas (arteria)', 0], ['Renales (arteria)', 0], ['Aorta', 0], ['Cava', 1], ['Ilíacas (vena)', 1]], pag: 4 },
-    { tipo: 'order', q: 'Ordena la proporción de lesiones vasculares abdominales en los conflictos, de menor a mayor.', pag: 4, pasos: ['II Guerra Mundial: 2 %', 'Corea: 2,3 % ilíacas', 'Vietnam: 2,9 %', 'Irak y Afganistán: 9,1 %'] }
+    { tipo: 'order', q: 'Ordena la proporción de lesiones vasculares abdominales en los conflictos, de menor a mayor.', pag: 4, pasos: ['II Guerra Mundial: 2 %', 'Corea: 2,3 % ilíacas', 'Vietnam: 2,9 %', 'Irak y Afganistán: 9,1 %'] },
+    { tipo: 'match', q: 'Une cada sigla con su significado.', pag: 40, pares: [
+      ['REBOA', 'Oclusión endovascular aórtica con balón para reanimación'], ['RVM', 'Rotación visceral medial'], ['DCR', 'Reanimación de control de daños'], ['WTA', 'Western Trauma Association'], ['TAC (cierre)', 'Cierre temporal del abdomen'], ['GDA', 'Arteria gastroduodenal']] }
   ]
 },
 

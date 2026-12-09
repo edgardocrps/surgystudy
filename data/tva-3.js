@@ -64,7 +64,7 @@ Las venas ilíacas se reparan con venorrafia lateral o se ligan con las mismas p
     { tipo: 'cloze', t: 'En la serie de Asensio (2003) se repararon [[99]] % de las arterias y se ligaron [[89]] % de las venas; la supervivencia con lesión combinada fue de [[38]] %.', pag: 23 },
     { tipo: 'cloze', t: 'En la NTDB de 2018, la supervivencia fue de [[91,2]] % tras reparar la vena ilíaca y [[81,3]] % tras ligarla.', pag: 23 },
     { tipo: 'match', q: 'Une cada vaso con su conducta en el paciente inestable.', pag: 21, pares: [
-      ['Arteria ilíaca externa', 'Shunt temporal'], ['Arteria ilíaca interna', 'Ligadura'], ['Vena ilíaca', 'Ligadura con precauciones'], ['Vena renal derecha', 'Ligadura solo con nefrectomía'], ['Vena renal izquierda medial', 'Ligadura']] },
+      ['Arteria ilíaca externa', 'Shunt temporal'], ['Arteria ilíaca interna', 'Ligadura, aun bilateral'], ['Vena ilíaca', 'Ligadura con las precauciones de la cava'], ['Vena renal derecha', 'Ligadura solo con nefrectomía'], ['Vena renal izquierda medial', 'Ligadura si suprarrenal y gonadal están intactas']] },
     { tipo: 'classify', q: 'Resultados de Ball y Feliciano: ¿shunt o ligadura?', cats: ['Shunt', 'Ligadura'], items: [['Amputación 0 %', 0], ['Amputación 47 %', 1], ['Fasciotomía 43 %', 0], ['Fasciotomía 93 %', 1], ['Mortalidad 72 %', 1]], pag: 22 }
   ]
 },
