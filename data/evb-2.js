@@ -265,7 +265,7 @@ Las complicaciones. La coledocoduodenostomía tiene morbilidad de veintitrés po
     ['¿Cómo hacen Babicky y Hansen la hepaticoyeyunostomía en Y de Roux laparoscópica?', 'Yeyuno cortado 20 cm distal al Treitz, asa antecólica (retrocólica si hay tensión), yeyunoyeyunostomía 30–40 cm distal.', 34],
     ['¿Cuál es la morbilidad y la mortalidad de la coledocoduodenostomía?', 'Morbilidad 23 % y mortalidad 3 %, sobre todo por causas médicas.', 34],
     ['¿A qué se atribuye hoy la colangitis tras una coledocoduodenostomía?', 'A la estenosis del estoma más que al reflujo; frecuencia 0–6 %.', 34],
-    ['¿Qué es el síndrome del sumidero y cómo se trata?', 'Acumulación de restos y alimentos en el colédoco distal tras una coledocoduodenostomía, con colangitis, abscesos o pancreatitis; se trata por endoscopia y, si falla, se convierte en Y de Roux (Maingot; Blumgart, p. 508).', 35],
+    ['¿Qué es el síndrome del sumidero y cómo se previene y trata?', 'Acumulación de restos y alimentos en el colédoco distal tras una coledocoduodenostomía, con colangitis, abscesos o pancreatitis; se previene con una anastomosis amplia y baja, y se trata por endoscopia o convirtiéndola en Y de Roux (Maingot; Blumgart, p. 508).', 35],
     ['¿Cuándo prefiere Blumgart una coledocoduodenostomía terminolateral?', 'Tras una pancreatitis biliar con cálculos residuales proximales, para que no caigan al colédoco distal.', 35]
   ],
   actividades: [
