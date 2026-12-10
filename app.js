@@ -211,7 +211,7 @@ route(/^$/, () => {
   const ex = S.exams.slice(-1)[0];
   const L = lastSection(), C = activeCase();
   const lt = L ? topicMastery(L.t) : null;
-  const mins = L ? L.t.mins : 0, ntem = Object.keys(IX).length;
+  const ntem = Object.keys(IX).length;
   const nimg = R.pats.reduce((a, p) => a + p.a + p.l, 0);
   const cv = C ? vitals(C.c.datos) : {};
   page(null, null, `
@@ -231,7 +231,6 @@ route(/^$/, () => {
       <div style="font-weight:700;margin:6px 0 2px;line-height:1.35">${esc(C.c.titulo)}</div><div class="vitals">${vitHtml(cv)}</div>
       <button class="btn mon-b block" style="margin-top:10px" data-go="t/${C.t.id}/caso/${C.c.id}">${ic('activity')}Entrar al caso</button></div>` : ''}
     <div class="two">
-      ${L ? `<button class="tile" data-go="t/${L.t.id}/audio"><span class="ico c-teal">${ic('headphones')}</span><b>Clase en audio</b><span>${esc(L.t.titulo)} · ${Math.round(mins)} min</span></button>` : ''}
       <button class="tile" data-go="rad"><span class="ico c-vio">${ic('scan-line')}</span><b>Atlas</b><span>${nimg} imágenes</span></button></div>
     <h2>Respaldo</h2><div class="card">
       <div class="two"><button class="btn" id="exp">${ic('download')}Exportar</button><label class="btn" style="cursor:pointer">${ic('upload')}Importar<input type="file" id="imp" accept=".json,application/json" hidden></label></div></div>${footer}`, '');
@@ -265,7 +264,7 @@ route(/^m\/([\w-]+)$/, id => {
   const temas = (m.temas || []).map(tid => IX[tid]).filter(Boolean);
   const body = temas.length ? temas.map(t => {
     const tm = topicMastery(t);
-    return `<button class="sec" data-go="t/${t.id}">${ring(tm.avg, 54, 6, Math.round((tm.avg || 0) * 100))}<span class="t"><b>${esc(t.titulo)}</b><span class="muted small">${tm.done}/${t.secs.length} secciones · ${t.mins} min</span></span>${ic('chevron-right')}</button>`;
+    return `<button class="sec" data-go="t/${t.id}">${ring(tm.avg, 54, 6, Math.round((tm.avg || 0) * 100))}<span class="t"><b>${esc(t.titulo)}</b><span class="muted small">${tm.done}/${t.secs.length} secciones</span></span>${ic('chevron-right')}</button>`;
   }).join('') : `<div class="card"><div class="meta">Sin temas todavía</div></div>`;
   const nr = R.pats.filter(p => p.m === m.id).length;
   page(m.nombre, 'mods', `<div class="unit"><span class="ico" style="width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.18);display:grid;place-items:center;color:#fff">${modIc(m.id)}</span><div><div class="lbl">Módulo</div><h3>${esc(m.nombre)}</h3></div></div>
@@ -276,8 +275,6 @@ route(/^m\/([\w-]+)$/, id => {
 route(/^t\/(\w+)$/, tid => {
   const t = D.temas[tid]; if (!t) return go('');
   const tm = topicMastery(t), due = dueCards(t).length, nw = newCards(t).length;
-  const AU = (D.audio || {})[t.id];
-  const mins = Math.round(AU ? Object.values(AU.secs).reduce((a, s) => a + s.dur, 0) / 60 : t.secciones.reduce((n, s) => n + s.audio.split(/\s+/).length, 0) / 150);
   const casosHechos = t.casos.filter(c => S.casos[t.id + ':' + c.id] != null).length;
   const curIdx = t.secciones.findIndex(s => mastery(t.id, s.id) == null);
   const OFF = [0, 56, 84, 56, 0, -56, -84, -56];
@@ -292,7 +289,6 @@ route(/^t\/(\w+)$/, tid => {
     <div class="unit"><div style="flex:1;min-width:0"><div class="lbl">${esc((D.modulos.find(m => m.id === t.modulo) || {}).nombre || '')}</div><h3>${esc(t.titulo)}</h3>
       <div class="meta" style="color:rgba(255,255,255,.85);margin-top:4px">${tm.done}/${t.secciones.length} secciones</div></div>${ring(tm.avg, 64, 7, Math.round((tm.avg || 0) * 100), '#fbbf24')}</div>
     <div class="two" style="margin-top:14px">
-      <button class="tile" data-go="t/${t.id}/audio"><span class="ico c-teal">${ic('headphones')}</span><b>Clase en audio</b><span>${mins} min</span></button>
       <button class="tile" data-go="t/${t.id}/repaso"><span class="ico c-amb">${ic('repeat')}</span><b>Repaso</b><span>${due} hoy · ${nw} nuevas</span></button>
       <button class="tile" data-go="t/${t.id}/imagenes"><span class="ico c-vio">${ic('scan-line')}</span><b>Imágenes reales</b><span>${(t.imagenes || []).length} patologías</span></button>
       <button class="tile" data-go="t/${t.id}/update"><span class="ico c-sky">${ic('sparkles')}</span><b>Actualización</b><span>${t.actualizacion.articulos.length} artículos</span></button></div>
@@ -315,8 +311,7 @@ route(/^t\/(\w+)\/s\/(\w+)(?:\/(\w+))?$/, (tid, sid, tab) => {
   const body = $('#body', main);
   if (tab === 'lectura') {
     S.visto[s.id] = 1; S.ultimo = { t: t.id, s: s.id }; save();
-    body.innerHTML = `<button class="btn block" data-go="t/${t.id}/audio/${s.id}" style="margin-bottom:12px">${ic('headphones')}Escuchar esta sección</button>` +
-      s.lectura.map(b => b.tipo
+    body.innerHTML = s.lectura.map(b => b.tipo
         ? `<div class="call ${b.tipo} read"><div class="lb">${{ perla: ic('lightbulb') + 'PERLA', ojo: ic('triangle-alert') + 'OJO', nota: ic('info') + 'NOTA' }[b.tipo]}${pagTag(b.pag)}</div>${b.p}</div>`
         : `<div class="card read"><h4>${esc(b.h)}${pagTag(b.pag)}</h4>${/^\s*</.test(b.p) ? b.p : `<p>${b.p}</p>`}</div>`).join('') +
       `<button class="btn pri block" data-go="t/${t.id}/s/${s.id}/practica">${ic('target')}Practicar esta sección</button>`;
@@ -707,103 +702,8 @@ route(/^t\/(\w+)\/examen$/, tid => {
   });
 });
 
-// ═════════ AUDIO: voz natural pregrabada (MP3 de tools/generar_audio.py) o, si no hay, la voz del dispositivo
-route(/^t\/(\w+)\/audio(?:\/(\w+))?$/, (tid, sid) => {
-  const t = D.temas[tid]; if (!t) return go('');
-  const main = page('Clase en audio', 't/' + t.id, '<div id="b"></div>');
-  const b = $('#b', main);
-  const AU = (D.audio || {})[tid];
-  const MP3 = !!(AU && t.secciones.every(s => AU.secs[s.id]));
-  const synth = MP3 ? null : window.speechSynthesis;
-  if (!MP3 && !synth) { b.innerHTML = '<div class="card">Este navegador no permite leer en voz alta. Prueba con Chrome o Safari.</div>'; return; }
-  const chaps = t.secciones.map(s => ({ s, sents: (s.audio.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || []).map(x => x.trim()).filter(Boolean) }));
-  const minsOf = c => MP3 ? AU.secs[c.s.id].dur / 60 : c.s.audio.split(/\s+/).length / 150;
-  const total = Math.round(chaps.reduce((n, c) => n + minsOf(c), 0));
-  const A = { ch: Math.max(0, t.secciones.findIndex(s => s.id === sid)), se: 0, playing: false, rate: 1, voice: null, tok: 0 };
-  b.innerHTML = `<div style="text-align:center"><div class="art"><div class="eq" id="eq">${'<i></i>'.repeat(7)}</div></div>
-      <h3 id="cht" style="font-size:20px"></h3><div class="muted small" id="chn"></div>
-      ${MP3 ? `<div class="bar" style="margin-top:16px;height:6px"><i id="apb" style="width:0%"></i></div><div class="ptime"><span id="at0">0:00</span><span id="at1">0:00</span></div>` : ''}
-      <div class="player"><button class="sk" id="pv" aria-label="Capítulo anterior">${ic('skip-back')}</button><button class="play" id="pp" aria-label="Reproducir">${ic('play')}</button><button class="sk" id="nx" aria-label="Capítulo siguiente">${ic('skip-forward')}</button></div>
-      <div class="ctrl"><label>Velocidad <select id="rt">${[0.8, 0.9, 1, 1.15, 1.3, 1.5].map(r => `<option value="${r}" ${r === 1 ? 'selected' : ''}>${r}×</option>`).join('')}</select></label>${MP3 ? `<span class="row" style="gap:5px">${ic('mic', 'width:16px;height:16px')}Voz natural</span>` : `<label>Voz <select id="vc"></select></label>`}</div></div>
-    <div class="card" style="margin-top:16px"><div class="transcript" id="tr"></div></div>
-    <h2>Capítulos · clase completa ${total} min</h2><div class="card" style="padding:4px 14px" id="chl"></div>
-    <p class="meta" style="text-align:center">${MP3 ? 'Toca una frase para saltar' : 'Voz del teléfono'}</p>`;
-  function voices() {
-    const vs = synth.getVoices().filter(v => /^es/i.test(v.lang));
-    const pref = vs.find(v => /es-(ES|US|MX|419)/i.test(v.lang) && /google|natural|online|paulina|monica|jorge/i.test(v.name)) || vs[0] || null;
-    if (!A.voice) A.voice = pref;
-    $('#vc', b).innerHTML = vs.length ? vs.map((v, k) => `<option value="${k}" ${v === A.voice ? 'selected' : ''}>${esc(v.name)} (${v.lang})</option>`).join('') : '<option>Predeterminada</option>';
-    $('#vc', b).onchange = e => { A.voice = vs[+e.target.value] || null; restart(); };
-  }
-  if (!MP3) { voices(); synth.onvoiceschanged = voices; }
-  function drawChap() {
-    const c = chaps[A.ch];
-    $('#chn', b).textContent = `${t.titulo} · capítulo ${A.ch + 1} de ${chaps.length} · ${Math.max(1, Math.round(minsOf(c)))} min`;
-    $('#cht', b).textContent = c.s.titulo;
-    $('#tr', b).innerHTML = c.sents.map((x, k) => `<span data-k="${k}">${esc(x)} </span>`).join('');
-    $('#tr', b).querySelectorAll('span').forEach(sp => sp.addEventListener('click', () => { A.se = +sp.dataset.k; restart(true); }));
-    $('#chl', b).innerHTML = chaps.map((x, k) => `<button class="chap ${k === A.ch ? 'on' : ''}" data-k="${k}"><span>${k + 1}. ${esc(x.s.titulo)}</span><span class="d">${Math.max(1, Math.round(minsOf(x)))} min</span></button>`).join('');
-    $('#chl', b).querySelectorAll('.chap').forEach(x => x.addEventListener('click', () => { A.ch = +x.dataset.k; A.se = 0; drawChap(); restart(true); }));
-    hi();
-  }
-  function hi() {
-    $('#tr', b).querySelectorAll('span').forEach(sp => sp.classList.toggle('cur', +sp.dataset.k === A.se && A.playing));
-    const cur = $('#tr span.cur', b); if (cur) { const box = $('#tr', b); box.scrollTop = cur.offsetTop - box.offsetTop - 40; }
-    $('#pp', b).innerHTML = ic(A.playing ? 'pause' : 'play'); $('#pp', b).setAttribute('aria-label', A.playing ? 'Pausar' : 'Reproducir');
-    $('#eq', b).classList.toggle('on', A.playing);
-  }
-  let speak = function () {
-    if (!A.playing) return;
-    const c = chaps[A.ch];
-    if (A.se >= c.sents.length) {
-      if (A.ch + 1 < chaps.length) { A.ch++; A.se = 0; drawChap(); } else { A.playing = false; A.ch = 0; A.se = 0; drawChap(); return; }
-    }
-    const tok = ++A.tok;
-    const u = new SpeechSynthesisUtterance(chaps[A.ch].sents[A.se]);
-    u.lang = A.voice ? A.voice.lang : 'es-ES'; if (A.voice) u.voice = A.voice; u.rate = A.rate;
-    u.onend = () => { if (tok !== A.tok) return; A.se++; speak(); };
-    u.onerror = () => { if (tok !== A.tok) return; A.se++; speak(); };
-    hi(); synth.speak(u);
-  };
-  let stop = () => { A.tok++; synth.cancel(); };
-  let restart = play => { stop(); if (play) A.playing = true; hi(); if (A.playing) setTimeout(speak, 60); };
-  if (MP3) {
-    // Reproductor de MP3: un archivo por capítulo; AU.secs[id].t = segundo en que empieza cada frase
-    const au = new Audio(); au.preload = 'auto';
-    const cur = () => AU.secs[chaps[A.ch].s.id];
-    const load = () => { const f = cur().f; if (!au.src.endsWith(f)) { au.src = f; } au.playbackRate = A.rate; };
-    speak = () => { if (!A.playing) return; load(); const t0 = cur().t[A.se] || 0;
-      if (Math.abs(au.currentTime - t0) > 0.6 || au.ended) au.currentTime = t0;
-      au.play().then(() => { au.playbackRate = A.rate; }).catch(() => { A.playing = false; hi(); }); hi(); media(); };
-    stop = () => { au.pause(); };
-    restart = play => { if (play) A.playing = true; load(); au.currentTime = cur().t[A.se] || 0; if (A.playing) speak(); else hi(); };
-    au.addEventListener('loadedmetadata', () => { const t0 = cur().t[A.se] || 0; if (Math.abs(au.currentTime - t0) > 0.6) au.currentTime = t0; });
-    au.addEventListener('timeupdate', () => {
-      const ts = cur().t; let k = 0; while (k + 1 < ts.length && ts[k + 1] <= au.currentTime + 0.05) k++;
-      if (k !== A.se) { A.se = k; hi(); }
-      const d = au.duration || cur().dur, mmss = x => Math.floor(x / 60) + ':' + String(Math.floor(x % 60)).padStart(2, '0');
-      $('#apb', b).style.width = (au.currentTime / d * 100) + '%'; $('#at0', b).textContent = mmss(au.currentTime); $('#at1', b).textContent = mmss(d);
-    });
-    au.addEventListener('ended', () => { if (A.ch + 1 < chaps.length) { A.ch++; A.se = 0; drawChap(); speak(); } else { A.playing = false; A.ch = 0; A.se = 0; drawChap(); } });
-    au.addEventListener('pause', () => { if (A.playing && !au.ended && document.hidden === false && au.currentTime > 0 && !A._own) { /* pausa desde los controles del sistema */ A.playing = false; hi(); } A._own = false; });
-    function media() {
-      if (!('mediaSession' in navigator)) return;
-      navigator.mediaSession.metadata = new MediaMetadata({ title: chaps[A.ch].s.titulo, artist: 'SurgyStudy · ' + t.titulo, album: 'Clase en audio' });
-      navigator.mediaSession.setActionHandler('play', () => { A.playing = true; speak(); });
-      navigator.mediaSession.setActionHandler('pause', () => { A.playing = false; A._own = true; stop(); hi(); });
-      navigator.mediaSession.setActionHandler('previoustrack', () => { $('#pv', b).click(); });
-      navigator.mediaSession.setActionHandler('nexttrack', () => { $('#nx', b).click(); });
-    }
-    const oldStop = stop; stop = () => { A._own = true; oldStop(); };
-    cleanup = () => { A.playing = false; au.pause(); au.removeAttribute('src'); au.load(); };
-  }
-  $('#pp', b).addEventListener('click', () => { if (A.playing) { A.playing = false; stop(); hi(); } else { A.playing = true; speak(); } });
-  $('#pv', b).addEventListener('click', () => { A.ch = Math.max(0, A.ch - 1); A.se = 0; drawChap(); restart(); });
-  $('#nx', b).addEventListener('click', () => { A.ch = Math.min(chaps.length - 1, A.ch + 1); A.se = 0; drawChap(); restart(); });
-  $('#rt', b).addEventListener('change', e => { A.rate = +e.target.value; restart(); });
-  drawChap();
-  if (!MP3) cleanup = () => { A.playing = false; stop(); synth.onvoiceschanged = null; };
-});
+// ═════════ AUDIO: retirado (la app es solo texto); los enlaces viejos llevan al tema
+route(/^t\/(\w+)\/audio(?:\/(\w+))?$/, tid => go('t/' + tid));
 
 // ═════════ ATLAS DE RADIOLOGÍA (banco de SurgyCalc)
 // Imágenes abiertas (licencia CC): rad/a/*.webp. Imágenes de libros: cifradas (AES-GCM) en rad/l/*.bin;

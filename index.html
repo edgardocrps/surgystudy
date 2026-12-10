@@ -306,25 +306,11 @@ input[type=checkbox]{accent-color:var(--teal);width:18px;height:18px}
 </head>
 <body>
 <div id="app"></div>
-<script>
-// Dentro del APK de Android el WebView no trae speechSynthesis: se imita con el TextToSpeech del teléfono.
-if (window.AndroidTTS && !window.speechSynthesis) (function () {
-  let n = 0, cur = null, vs = [];
-  const synth = { onvoiceschanged: null,
-    getVoices() { try { vs = JSON.parse(AndroidTTS.voices()); } catch (e) { vs = []; } return vs; },
-    speak(u) { cur = u; const id = 'u' + (++n); u._id = id; AndroidTTS.speak(u.text, u.rate || 1, u.voice ? u.voice.name : '', id); },
-    cancel() { cur = null; AndroidTTS.stop(); } };
-  window.__ttsEnd = (id, err) => { const u = cur; if (!u || u._id !== id) return; cur = null; const f = err ? u.onerror : u.onend; if (f) f({}); };
-  window.__ttsVoices = () => { if (synth.onvoiceschanged) synth.onvoiceschanged(); };
-  window.SpeechSynthesisUtterance = function (text) { this.text = text; this.rate = 1; this.lang = 'es-US'; this.voice = null; };
-  window.speechSynthesis = synth;
-})();
-</script>
 <script src="data/modulos.js"></script>
-<script src="data/indice.js?v=3e0ea694"></script>
+<script src="data/indice.js?v=8e0bdd59"></script>
 <script src="data/radiologia.js"></script>
 <script src="icons.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>

@@ -4,13 +4,14 @@
 const APP = 'surgystudy-app';
 const MEDIA = 'surgystudy-media';
 const ARCHIVOS = ['./', './index.html', './app.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png',
-  './icons.js?v=4', './app.js?v=4', './fonts/Sora-latin.woff2', './fonts/Sora-latin-ext.woff2', './fonts/JetBrainsMono-latin.woff2', './fonts/JetBrainsMono-latin-ext.woff2',
+  './icons.js?v=4', './app.js?v=5', './fonts/Sora-latin.woff2', './fonts/Sora-latin-ext.woff2', './fonts/JetBrainsMono-latin.woff2', './fonts/JetBrainsMono-latin-ext.woff2',
   './data/modulos.js', './data/radiologia.js'];  // los temas (data/<id>-N.js) se guardan al abrirlos
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(APP).then(c => Promise.all(ARCHIVOS.map(a => c.add(a).catch(() => {})))).then(() => self.skipWaiting()));
 });
-self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); });
+// La app ya no tiene audio: se borran los MP3 que quedaron guardados en el teléfono
+self.addEventListener('activate', e => { e.waitUntil(caches.open(MEDIA).then(c => c.keys().then(ks => Promise.all(ks.filter(k => /\/audio\//.test(new URL(k.url).pathname)).map(k => c.delete(k))))).catch(() => {}).then(() => self.clients.claim())); });
 
 self.addEventListener('fetch', e => {
   const req = e.request;
