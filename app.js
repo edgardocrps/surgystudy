@@ -641,7 +641,7 @@ route(/^t\/(\w+)\/update(?:\/(practica))?$/, (tid, pr) => {
       <p class="small muted" style="margin:10px 0 0"><b>Búsqueda:</b> ${esc(u.busqueda)} Actualizado el ${esc(u.fecha)}.</p>
       <p class="small muted" style="margin:6px 0 0">Resúmenes basados en los abstracts de PubMed (texto completo solo cuando es de acceso libre). Verifica cada dato en el artículo antes de usarlo en la práctica.</p></div>
     ${u.articulos.map(a => `<div class="card read">
-      <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:6px">${a.yaEnGuia ? '<span class="badge">Ya en tu guía</span>' : '<span class="badge new">Nuevo</span>'}${a.nivel ? `<span class="badge ${a.nivel}">Evidencia ${a.nivel === 'alto' ? 'alta' : 'baja (revisión)'}</span>` : ''}<span class="badge">${esc(a.tipo)}</span></div>
+      <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:6px">${a.yaEnGuia ? '<span class="badge">Ya en tu guía</span>' : '<span class="badge new">Nuevo</span>'}${a.nivel ? `<span class="badge ${a.nivel === 'medio' ? 'moderado' : a.nivel}">Evidencia ${{ alto: 'alta', moderado: 'moderada', medio: 'moderada' }[a.nivel] || 'baja (revisión)'}</span>` : ''}<span class="badge">${esc(a.tipo)}</span></div>
       <p style="margin:0 0 6px;font-weight:600">${esc(a.cita)}</p>
       <ul>${a.puntos.map(p => `<li>${esc(p)}</li>`).join('')}</ul>
       <div class="change"><b>¿Qué cambia respecto a tu guía?</b><br>${a.cambio}</div>
