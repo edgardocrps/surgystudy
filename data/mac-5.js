@@ -11,7 +11,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/app_01.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/app_01_es.bin"
     }
    },
    {
@@ -20,7 +21,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/app_02.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/app_02_es.bin"
     }
    },
    {
@@ -29,7 +31,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/app_03.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/app_03_es.bin"
     }
    },
    {
@@ -38,7 +41,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/app_04.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/app_04_es.bin"
     }
    },
    {
@@ -47,7 +51,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/app_05.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/app_05_es.bin"
     }
    },
    {
@@ -56,7 +61,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/app_06.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/app_06_es.bin"
     }
    },
    {
@@ -65,7 +71,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/app_07.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/app_07_es.bin"
     }
    },
    {
@@ -74,7 +81,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/app_08.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/app_08_es.bin"
     }
    },
    {
@@ -83,7 +91,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/app_09.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/app_09_es.bin"
     }
    },
    {
@@ -92,7 +101,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/app_10.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/app_10_es.bin"
     }
    },
    {
@@ -101,7 +111,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/app_11.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/app_11_es.bin"
     }
    },
    {
@@ -110,7 +121,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/app_12.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/app_12_es.bin"
     }
    },
    {
@@ -119,7 +131,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/app_13.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/app_13_es.bin"
     }
    },
    {
@@ -128,7 +141,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/app_14.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/app_14_es.bin"
     }
    },
    {
@@ -137,7 +151,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/app_15.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/app_15_es.bin"
     }
    },
    {
@@ -146,7 +161,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/app_16.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/app_16_es.bin"
     }
    },
    {
@@ -155,7 +171,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/app_17.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/app_17_es.bin"
     }
    },
    {
@@ -164,7 +181,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/app_18.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/app_18_es.bin"
     }
    },
    {
@@ -173,7 +191,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/app_19.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/app_19_es.bin"
     }
    },
    {
@@ -182,7 +201,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/app_20.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/app_20_es.bin"
     }
    },
    {
@@ -191,7 +211,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/app_21.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/app_21_es.bin"
     }
    },
    {
@@ -200,7 +221,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/app_22.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/app_22_es.bin"
     }
    },
    {
@@ -218,7 +240,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/app_24.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/app_24_es.bin"
     }
    },
    {
@@ -227,7 +250,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/app_25.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/app_25_es.bin"
     }
    },
    {
@@ -236,7 +260,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/app_26.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/app_26_es.bin"
     }
    },
    {
@@ -245,7 +270,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/app_27.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/app_27_es.bin"
     }
    },
    {
@@ -254,7 +280,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/app_28.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/app_28_es.bin"
     }
    },
    {
@@ -263,7 +290,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/app_29.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/app_29_es.bin"
     }
    },
    {
@@ -272,7 +300,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/app_30.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/app_30_es.bin"
     }
    }
   ]
@@ -288,7 +317,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/lapp_1.bin",
      "lib": true,
-     "cita": "Figuras de libros de la biblioteca del usuario; recortes de SurgyCalc."
+     "cita": "Figuras de libros de la biblioteca del usuario; recortes de SurgyCalc.",
+     "es": "tl/lapp_1_es.bin"
     }
    },
    {
@@ -297,7 +327,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/lapp_2.bin",
      "lib": true,
-     "cita": "Figuras de libros de la biblioteca del usuario; recortes de SurgyCalc."
+     "cita": "Figuras de libros de la biblioteca del usuario; recortes de SurgyCalc.",
+     "es": "tl/lapp_2_es.bin"
     }
    },
    {
@@ -306,7 +337,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/lapp_3.bin",
      "lib": true,
-     "cita": "Figuras de libros de la biblioteca del usuario; recortes de SurgyCalc."
+     "cita": "Figuras de libros de la biblioteca del usuario; recortes de SurgyCalc.",
+     "es": "tl/lapp_3_es.bin"
     }
    },
    {
@@ -315,7 +347,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/lapp_4.bin",
      "lib": true,
-     "cita": "Figuras de libros de la biblioteca del usuario; recortes de SurgyCalc."
+     "cita": "Figuras de libros de la biblioteca del usuario; recortes de SurgyCalc.",
+     "es": "tl/lapp_4_es.bin"
     }
    },
    {
@@ -324,7 +357,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/lapp_5.bin",
      "lib": true,
-     "cita": "Figuras de libros de la biblioteca del usuario; recortes de SurgyCalc."
+     "cita": "Figuras de libros de la biblioteca del usuario; recortes de SurgyCalc.",
+     "es": "tl/lapp_5_es.bin"
     }
    },
    {
@@ -333,7 +367,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/lapp_5a.bin",
      "lib": true,
-     "cita": "Figuras de libros de la biblioteca del usuario; recortes de SurgyCalc."
+     "cita": "Figuras de libros de la biblioteca del usuario; recortes de SurgyCalc.",
+     "es": "tl/lapp_5a_es.bin"
     }
    },
    {
@@ -342,7 +377,8 @@ SURGY.temas.mac.tecnicas = [
     "img": {
      "f": "tl/lapp_6.bin",
      "lib": true,
-     "cita": "Figuras de libros de la biblioteca del usuario; recortes de SurgyCalc."
+     "cita": "Figuras de libros de la biblioteca del usuario; recortes de SurgyCalc.",
+     "es": "tl/lapp_6_es.bin"
     }
    }
   ]

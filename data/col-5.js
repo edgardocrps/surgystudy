@@ -203,7 +203,8 @@ SURGY.temas.col.tecnicas = [
     "img": {
      "f": "tl/openchole_p273.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/openchole_p273_es.bin"
     }
    },
    {
@@ -213,7 +214,8 @@ SURGY.temas.col.tecnicas = [
     "img": {
      "f": "tl/openchole_p275.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/openchole_p275_es.bin"
     }
    },
    {
@@ -222,7 +224,8 @@ SURGY.temas.col.tecnicas = [
     "img": {
      "f": "tl/openchole_p277.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/openchole_p277_es.bin"
     }
    }
   ]

@@ -11,7 +11,8 @@ SURGY.temas.abd.tecnicas = [
     "img": {
      "f": "tl/cdd_1.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/cdd_1_es.bin"
     }
    },
    {
@@ -20,7 +21,8 @@ SURGY.temas.abd.tecnicas = [
     "img": {
      "f": "tl/cdd_2.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/cdd_2_es.bin"
     }
    },
    {
@@ -29,7 +31,8 @@ SURGY.temas.abd.tecnicas = [
     "img": {
      "f": "tl/cdd_3.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/cdd_3_es.bin"
     }
    },
    {
@@ -38,7 +41,8 @@ SURGY.temas.abd.tecnicas = [
     "img": {
      "f": "tl/cdd_4.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/cdd_4_es.bin"
     }
    },
    {
@@ -47,7 +51,8 @@ SURGY.temas.abd.tecnicas = [
     "img": {
      "f": "tl/cdd_5.bin",
      "lib": true,
-     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc."
+     "cita": "Zollinger RM Jr, Ellison EC (eds.). Zollinger's Atlas of Surgical Operations, 10.ª ed., McGraw-Hill. Recortes de SurgyCalc.",
+     "es": "tl/cdd_5_es.bin"
     }
    },
    {
@@ -90,7 +95,8 @@ SURGY.temas.abd.tecnicas = [
     "img": {
      "f": "tl/chj_1.bin",
      "lib": true,
-     "cita": "Figuras de libros de la biblioteca del usuario; recortes de SurgyCalc."
+     "cita": "Figuras de libros de la biblioteca del usuario; recortes de SurgyCalc.",
+     "es": "tl/chj_1_es.bin"
     }
    },
    {
@@ -99,7 +105,8 @@ SURGY.temas.abd.tecnicas = [
     "img": {
      "f": "tl/chj_2.bin",
      "lib": true,
-     "cita": "Figuras de libros de la biblioteca del usuario; recortes de SurgyCalc."
+     "cita": "Figuras de libros de la biblioteca del usuario; recortes de SurgyCalc.",
+     "es": "tl/chj_2_es.bin"
     }
    },
    {
@@ -108,7 +115,8 @@ SURGY.temas.abd.tecnicas = [
     "img": {
      "f": "tl/chj_3.bin",
      "lib": true,
-     "cita": "Figuras de libros de la biblioteca del usuario; recortes de SurgyCalc."
+     "cita": "Figuras de libros de la biblioteca del usuario; recortes de SurgyCalc.",
+     "es": "tl/chj_3_es.bin"
     }
    },
    {
@@ -117,7 +125,8 @@ SURGY.temas.abd.tecnicas = [
     "img": {
      "f": "tl/chj_4.bin",
      "lib": true,
-     "cita": "Figuras de libros de la biblioteca del usuario; recortes de SurgyCalc."
+     "cita": "Figuras de libros de la biblioteca del usuario; recortes de SurgyCalc.",
+     "es": "tl/chj_4_es.bin"
     }
    },
    {
@@ -126,7 +135,8 @@ SURGY.temas.abd.tecnicas = [
     "img": {
      "f": "tl/chj_5.bin",
      "lib": true,
-     "cita": "Figuras de libros de la biblioteca del usuario; recortes de SurgyCalc."
+     "cita": "Figuras de libros de la biblioteca del usuario; recortes de SurgyCalc.",
+     "es": "tl/chj_5_es.bin"
     }
    },
    {
@@ -135,7 +145,8 @@ SURGY.temas.abd.tecnicas = [
     "img": {
      "f": "tl/chj_6.bin",
      "lib": true,
-     "cita": "Figuras de libros de la biblioteca del usuario; recortes de SurgyCalc."
+     "cita": "Figuras de libros de la biblioteca del usuario; recortes de SurgyCalc.",
+     "es": "tl/chj_6_es.bin"
     }
    },
    {
@@ -144,7 +155,8 @@ SURGY.temas.abd.tecnicas = [
     "img": {
      "f": "tl/chj_7.bin",
      "lib": true,
-     "cita": "Figuras de libros de la biblioteca del usuario; recortes de SurgyCalc."
+     "cita": "Figuras de libros de la biblioteca del usuario; recortes de SurgyCalc.",
+     "es": "tl/chj_7_es.bin"
     }
    },
    {
@@ -153,7 +165,8 @@ SURGY.temas.abd.tecnicas = [
     "img": {
      "f": "tl/chj_8.bin",
      "lib": true,
-     "cita": "Figuras de libros de la biblioteca del usuario; recortes de SurgyCalc."
+     "cita": "Figuras de libros de la biblioteca del usuario; recortes de SurgyCalc.",
+     "es": "tl/chj_8_es.bin"
     }
    }
   ]
