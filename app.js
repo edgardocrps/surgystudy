@@ -28,7 +28,7 @@ const KEY = 'surgystudy.v1';
 let S = {};
 try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
 S.srs = S.srs || {}; S.res = S.res || {}; S.casos = S.casos || {}; S.exams = S.exams || []; S.extra = S.extra || {}; S.visto = S.visto || {};
-S.xp = S.xp || 0; S.dias = S.dias || {};
+S.xp = S.xp || 0; S.dias = S.dias || {}; S.cfg = Object.assign({ cloze: 'quitar', resalta: true }, S.cfg || {});
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 // XP, meta diaria y racha (cada ejercicio o tarjeta cuenta)
 const META = 20;
@@ -77,11 +77,42 @@ function prep(t) {
     s.cards = s.tarjetas.map((c, i) => ({ id: `${t.id}:${s.id}:f${i}`, q: c[0], a: c[1], pag: c[2], sec: s.id }));
     s.actividades.forEach((a, i) => { a.id = `${t.id}:${s.id}:a${i}`; a.sec = s.id; });
   });
+  aplicaCloze(t);
   if (t.actualizacion) {
     const u = t.actualizacion;
     u.cards = u.tarjetas.map((c, i) => ({ id: `${t.id}:update:f${i}`, q: c[0], a: c[1], pag: c[2], sec: 'update' }));
     u.preguntas.forEach((a, i) => { a.id = `${t.id}:update:a${i}`; a.sec = 'update'; });
   }
+}
+
+// ───────── «Completar texto»: según el ajuste se deja, se convierte en opción múltiple o se quita
+function aplicaCloze(t) {
+  const modo = S.cfg.cloze;
+  const pool = [];
+  t.secciones.forEach(s => { s._a0 = s._a0 || s.actividades; s._a0.forEach(a => { if (a.tipo === 'cloze') (a.t.match(/\[\[(.+?)\]\]/g) || []).forEach(m => pool.push(m.slice(2, -2).split('|')[0])); }); });
+  const num = x => /^[\d\s.,%–\-−<>≥≤≈±/]+[a-zA-Zµ/%\s.]{0,12}$/.test(x);
+  const dist = (ok, n) => {
+    const same = [...new Set(pool.filter(x => x !== ok && num(x) === num(ok)))];
+    const any = [...new Set(pool.filter(x => x !== ok))];
+    const pick = shuffle(same).slice(0, n); if (pick.length < n) shuffle(any).forEach(x => { if (pick.length < n && !pick.includes(x)) pick.push(x); });
+    return pick;
+  };
+  t.secciones.forEach(s => {
+    const out = [];
+    s._a0.forEach((a, i) => {
+      if (a.tipo !== 'cloze' || modo === 'asis') { out.push(a); return; }
+      if (modo === 'quitar') return;
+      const parts = a.t.split(/\[\[(.+?)\]\]/);
+      const blanks = parts.filter((_, k) => k % 2).map(x => x.split('|')[0]);
+      blanks.forEach((ans, b) => {
+        let n = 0, q = parts.map((p, k) => k % 2 ? (n++ === b ? '______' : p.split('|')[0]) : p).join('');
+        const ds = dist(ans, 3); if (ds.length < 2) return;
+        const ops = [ans, ...ds];
+        out.push({ tipo: 'mcq', q: 'Completa: ' + q, ops, ok: 0, exp: 'Respuesta: ' + ans + '. ' + parts.map((p, k) => k % 2 ? p.split('|')[0] : p).join(''), pag: a.pag, id: a.id + (blanks.length > 1 ? 'b' + b : ''), sec: s.id });
+      });
+    });
+    s.actividades = out;
+  });
 }
 const secName = (t, id) => id === 'update' ? 'Actualización' : (t.secciones.find(s => s.id === id) || {}).titulo || id;
 function allCards(t) {
@@ -232,8 +263,13 @@ route(/^$/, () => {
       <button class="btn mon-b block" style="margin-top:10px" data-go="t/${C.t.id}/caso/${C.c.id}">${ic('activity')}Entrar al caso</button></div>` : ''}
     <div class="two">
       <button class="tile" data-go="rad"><span class="ico c-vio">${ic('scan-line')}</span><b>Atlas</b><span>${nimg} imágenes</span></button></div>
+    <h2>Ajustes</h2><div class="card"><div class="lbl" style="margin-bottom:8px">Ejercicios de «completar texto»</div>
+      <div class="chips" id="cfgc">${[['quitar', 'Quitarlos'], ['mcq', 'Convertir en opción múltiple'], ['asis', 'Dejarlos']].map(([k, l]) => `<button class="chip ${S.cfg.cloze === k ? 'sel' : ''}" data-k="${k}">${l}</button>`).join('')}</div>
+      <label class="row" style="margin-top:12px;gap:10px"><input type="checkbox" id="cfgh" ${S.cfg.resalta ? 'checked' : ''}> Resaltar cifras y «no hacer» en la lectura</label></div>
     <h2>Respaldo</h2><div class="card">
       <div class="two"><button class="btn" id="exp">${ic('download')}Exportar</button><label class="btn" style="cursor:pointer">${ic('upload')}Importar<input type="file" id="imp" accept=".json,application/json" hidden></label></div></div>${footer}`, '');
+  document.querySelectorAll('#cfgc [data-k]').forEach(b => b.addEventListener('click', () => { S.cfg.cloze = b.dataset.k; save(); Object.values(D.temas).forEach(t => t._ok && aplicaCloze(t)); render(); }));
+  $('#cfgh').addEventListener('change', e => { S.cfg.resalta = e.target.checked; save(); });
   $('#exp').addEventListener('click', () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'surgystudy', v: 1, fecha: new Date().toISOString(), datos: S })], { type: 'application/json' }));
@@ -247,6 +283,73 @@ route(/^$/, () => {
       S = Object.assign({ srs: {}, res: {}, casos: {}, exams: [], extra: {}, visto: {}, radq: {}, xp: 0, dias: {} }, j.datos); save(); toast('Progreso cargado'); render();
     } catch (er) { toast('Ese archivo no es un respaldo de SurgyStudy'); }
   });
+});
+
+
+// ═════════ TÉCNICAS PASO A PASO (figura de referencia en cada paso)
+// t.tecnicas = [{ id, titulo, intro, pasos: [{ t, d, ojo, img, pag }] }]
+// img = { pat: 'ID-atlas', n: 0 }  (imagen n de una patología del atlas)  |  { f: 'tec/archivo.webp', cita, lic }  (archivo propio en rad/tec/)
+async function tecItem(img) {
+  if (!img) return null;
+  if (img.pat) { try { const p = await loadPat(img.pat); return p.imgs[img.n || 0] || null; } catch (e) { return null; } }
+  return { f: img.f, lib: !!img.lib, cita: img.cita, lic: img.lic, pie: img.pie };
+}
+async function paintTec(el, pasos) {
+  await loadKey();
+  const its = await Promise.all(pasos.map(p => tecItem(p.img)));
+  el.querySelectorAll('img[data-k]').forEach(img => {
+    const it = its[+img.dataset.k]; if (!it) { img.closest('.timg') && img.closest('.timg').remove(); return; }
+    if (it.lib && !libOn()) { const b = img.closest('.timg'); b.innerHTML = `<div class="tlock">${ic('lock')}<b>Figura de libro</b><span>Se ve con la clave del grupo, que se ingresa una sola vez.</span><button class="btn pri" data-go="rad/clave">Ingresar la clave</button></div>`; bindGo(b); return; }
+    imgURL(it).then(u => { img.src = u; }).catch(() => { img.alt = 'Sin conexión: la figura aún no está guardada'; img.classList.add('err'); });
+    img.addEventListener('click', () => zoom(img.src));
+    const c = img.closest('.timg').querySelector('.tcita'); if (c && it.cita) c.innerHTML = citaHtml(it);
+  });
+}
+route(/^t\/(\w+)\/tec$/, tid => {
+  const t = D.temas[tid]; if (!t || !(t.tecnicas || []).length) return go('t/' + tid);
+  if (t.tecnicas.length === 1) return go(`t/${tid}/tec/${t.tecnicas[0].id}`);
+  page('Técnicas paso a paso', 't/' + t.id, t.tecnicas.map(x => `<button class="card" style="text-align:left;width:100%;margin-bottom:10px" data-go="t/${t.id}/tec/${x.id}"><b>${esc(x.titulo)}</b><div class="muted small">${x.pasos.length} pasos</div></button>`).join('') + footer);
+  bindGo(document);
+});
+route(/^t\/(\w+)\/tec\/(\w+)$/, (tid, xid) => {
+  const t = D.temas[tid]; const x = t && (t.tecnicas || []).find(y => y.id === xid); if (!x) return go('t/' + tid);
+  let k = 0, modo = 'ver';
+  const main = page(x.titulo, 't/' + t.id, '<div id="tec"></div>' + footer);
+  const box = $('#tec', main);
+  function ver() {
+    const p = x.pasos[k];
+    box.innerHTML = `<div class="prog"><span>Paso ${k + 1}/${x.pasos.length}</span><div class="bar"><i style="width:${(k + 1) / x.pasos.length * 100}%"></i></div></div>
+      ${k === 0 && x.fuente ? `<div class="meta" style="margin:-4px 2px 10px;white-space:normal;text-transform:none">${esc(x.fuente)}</div>` : ''}
+      ${k === 0 && x.intro ? `<div class="call nota read"><div class="lb">${ic('info')}ANTES DE EMPEZAR</div>${x.intro}</div>` : ''}
+      ${p.img ? `<div class="timg"><img data-k="${k}" alt="Figura de referencia: ${esc(p.t)}"><div class="tcita"></div></div>` : ''}
+      <div class="card read"><h4>${k + 1}. ${esc(p.t)}${pagTag(p.pag)}</h4>${S.cfg.resalta ? resalta(p.d) : p.d}</div>
+      ${p.ojo ? `<div class="call ojo read"><div class="lb">${ic('triangle-alert')}ERROR TÍPICO</div>${S.cfg.resalta ? resalta(p.ojo) : p.ojo}</div>` : ''}
+      <div class="two"><button class="btn" id="pv" ${k ? '' : 'disabled'}>${ic('arrow-left')}Anterior</button>
+      ${k + 1 < x.pasos.length ? `<button class="btn pri" id="nx">Siguiente${ic('arrow-right')}</button>` : `<button class="btn pri" id="pr">${ic('target')}Practicar</button>`}</div>`;
+    paintTec(box, x.pasos.map((q, n) => n === k ? q : {}));
+    const pv = $('#pv', box), nx = $('#nx', box), pr = $('#pr', box);
+    pv.addEventListener('click', () => { k--; ver(); window.scrollTo(0, 0); });
+    nx && nx.addEventListener('click', () => { k++; ver(); window.scrollTo(0, 0); });
+    pr && pr.addEventListener('click', practica);
+  }
+  function practica() {
+    const acts = [{ tipo: 'order', q: `Ordena los pasos de: ${x.titulo}`, pasos: x.pasos.map(p => p.t), pag: x.pasos[0].pag, id: `${t.id}:tec:${x.id}:o`, sec: 'tec' }];
+    x.pasos.forEach((p, i) => {
+      if (!p.img || i === 0) return;
+      const wrong = shuffle(x.pasos.map((q, n) => n).filter(n => n !== i && n !== i - 1)).slice(0, 3);
+      if (wrong.length < 2) return;
+      acts.push({ tipo: 'mcq', q: `Esta figura corresponde a «${x.pasos[i - 1].t}». ¿Cuál es el paso siguiente?`, img: x.pasos[i - 1].img, ops: [p.t, ...wrong.map(n => x.pasos[n].t)], ok: 0, exp: p.d.replace(/<[^>]+>/g, ''), pag: p.pag, id: `${t.id}:tec:${x.id}:n${i}`, sec: 'tec' });
+    });
+    x.pasos.forEach((p, i) => { if (p.ojo) acts.push({ tipo: 'mcq', q: `En el paso «${p.t}», ¿cuál es el error típico?`, ops: [p.ojo.replace(/<[^>]+>/g, '')].concat(shuffle(x.pasos.filter((q, n) => n !== i && q.ojo)).slice(0, 3).map(q => q.ojo.replace(/<[^>]+>/g, ''))), ok: 0, exp: p.d.replace(/<[^>]+>/g, ''), pag: p.pag, id: `${t.id}:tec:${x.id}:e${i}`, sec: 'tec' }); });
+    const ok = acts.filter(a => a.tipo !== 'mcq' || a.ops.length >= 3);
+    runActivities(box, t, ok, (res, xp) => {
+      const sc = res.reduce((a, b) => a + b, 0) / res.length;
+      box.innerHTML = result(sc, 'Técnica practicada', `${res.filter(v => v >= 0.99).length} de ${res.length} ejercicios perfectos`, xp,
+        `<div class="two"><button class="btn" id="rv">${ic('rotate-ccw')}Ver los pasos</button><button class="btn pri" data-go="t/${t.id}">${ic('layers')}Volver al tema</button></div>`);
+      $('#rv', box).addEventListener('click', () => { k = 0; ver(); }); bindGo(box);
+    }, false);
+  }
+  ver();
 });
 
 // ═════════ MÓDULOS
@@ -291,6 +394,7 @@ route(/^t\/(\w+)$/, tid => {
     <div class="two" style="margin-top:14px">
       <button class="tile" data-go="t/${t.id}/repaso"><span class="ico c-amb">${ic('repeat')}</span><b>Repaso</b><span>${due} hoy · ${nw} nuevas</span></button>
       <button class="tile" data-go="t/${t.id}/imagenes"><span class="ico c-vio">${ic('scan-line')}</span><b>Imágenes reales</b><span>${(t.imagenes || []).length} patologías</span></button>
+      ${(t.tecnicas || []).length ? `<button class="tile" data-go="t/${t.id}/tec"><span class="ico c-teal">${ic('scissors')}</span><b>Técnicas paso a paso</b><span>${t.tecnicas.length} ${t.tecnicas.length === 1 ? 'técnica' : 'técnicas'}</span></button>` : ''}
       <button class="tile" data-go="t/${t.id}/update"><span class="ico c-sky">${ic('sparkles')}</span><b>Actualización</b><span>${t.actualizacion.articulos.length} artículos</span></button></div>
     <h2>Tu ruta</h2>
     <div class="path">${steps}
@@ -299,6 +403,27 @@ route(/^t\/(\w+)$/, tid => {
     </div>
     <p class="meta" style="text-align:center">${esc(t.fuente)}</p>${footer}`);
 });
+
+
+// ───────── Resaltado automático de lo importante en la lectura
+// rojo = lo que no se debe hacer · ámbar = cifras y umbrales · verde = perlas (cajas) · lo esencial = lo que lleva resaltado
+const RX_NO = /\b(nunca|no se (?:debe|deben|hace|hacen|recomienda|recomiendan|indica|indican|usa|usan)|no (?:debe|deben|hacer|usar|realizar)|contraindicad[oa]s?|está contraindicad[oa]|sin (?:drenaje|lavado)|de rutina no|evitar|jamás|prohibid[oa])\b/gi;
+const RX_NUM = /(?<![\w.])(?:[<>≥≤≈~]\s?)?\d+(?:[.,]\d+)?(?:\s?[–-]\s?\d+(?:[.,]\d+)?)?\s?(?:%|mm ?Hg|mmHg|cm|mm|mL|ml|L\/día|L|horas?|h|minutos?|min|días?|semanas?|meses|años|g\/dL|mg\/dL|mEq\/L|mmol\/L|lpm|J|Gy|mg|µg|UI|kg|puntos?|veces)(?![\wáéíóú])/g;
+function resalta(html) {
+  const d = document.createElement('div'); d.innerHTML = html;
+  const w = document.createTreeWalker(d, NodeFilter.SHOW_TEXT); const nodes = []; let n;
+  while ((n = w.nextNode())) nodes.push(n);
+  nodes.forEach(tn => {
+    if (tn.parentNode.closest && tn.parentNode.closest('th,mark,.pg')) return;
+    const txt = tn.nodeValue; if (!RX_NO.test(txt) && !RX_NUM.test(txt)) { RX_NO.lastIndex = 0; RX_NUM.lastIndex = 0; return; }
+    RX_NO.lastIndex = 0; RX_NUM.lastIndex = 0;
+    const e = esc(txt)
+      .replace(RX_NO, m => `<mark class="hn">${m}</mark>`)
+      .replace(RX_NUM, m => `<mark class="hc">${m}</mark>`);
+    const sp = document.createElement('span'); sp.innerHTML = e; tn.replaceWith(...sp.childNodes);
+  });
+  return d.innerHTML;
+}
 
 // ═════════ SECCIÓN (lectura · tarjetas · práctica)
 route(/^t\/(\w+)\/s\/(\w+)(?:\/(\w+))?$/, (tid, sid, tab) => {
@@ -311,10 +436,20 @@ route(/^t\/(\w+)\/s\/(\w+)(?:\/(\w+))?$/, (tid, sid, tab) => {
   const body = $('#body', main);
   if (tab === 'lectura') {
     S.visto[s.id] = 1; S.ultimo = { t: t.id, s: s.id }; save();
-    body.innerHTML = s.lectura.map(b => b.tipo
-        ? `<div class="call ${b.tipo} read"><div class="lb">${{ perla: ic('lightbulb') + 'PERLA', ojo: ic('triangle-alert') + 'OJO', nota: ic('info') + 'NOTA' }[b.tipo]}${pagTag(b.pag)}</div>${b.p}</div>`
-        : `<div class="card read"><h4>${esc(b.h)}${pagTag(b.pag)}</h4>${/^\s*</.test(b.p) ? b.p : `<p>${b.p}</p>`}</div>`).join('') +
-      `<button class="btn pri block" data-go="t/${t.id}/s/${s.id}/practica">${ic('target')}Practicar esta sección</button>`;
+    const H = x => S.cfg.resalta ? resalta(x) : x;
+    body.innerHTML = `<div class="hbar"><button class="chip ${S.cfg.resalta ? 'sel' : ''}" id="hl">${ic('sparkles')}Resaltar</button><button class="chip" id="ess">${ic('zap')}Solo lo esencial</button><span class="leg"><mark class="hn">no hacer</mark> <mark class="hc">cifra</mark> <span class="lp">perla</span></span></div><div id="lec">` + s.lectura.map(b => b.tipo
+        ? `<div class="call ${b.tipo} read"><div class="lb">${{ perla: ic('lightbulb') + 'PERLA', ojo: ic('triangle-alert') + 'OJO', nota: ic('info') + 'NOTA' }[b.tipo]}${pagTag(b.pag)}</div>${H(b.p)}</div>`
+        : `<div class="card read"><h4>${esc(b.h)}${pagTag(b.pag)}</h4>${H(/^\s*</.test(b.p) ? b.p : `<p>${b.p}</p>`)}</div>`).join('') +
+      `</div><button class="btn pri block" data-go="t/${t.id}/s/${s.id}/practica">${ic('target')}Practicar esta sección</button>`;
+    $('#hl', body).addEventListener('click', () => { S.cfg.resalta = !S.cfg.resalta; save(); render(); });
+    $('#ess', body).addEventListener('click', e => {
+      const lec = $('#lec', body), on = !lec.classList.contains('ess'); lec.classList.toggle('ess', on); e.currentTarget.classList.toggle('sel', on);
+      lec.querySelectorAll('.card.read').forEach(c => {
+        c.classList.remove('vacio');
+        if (on) { c.querySelectorAll('li,p,tr').forEach(x => { const keep = x.querySelector('b,strong,mark') || x.tagName === 'TR' && x.querySelector('th'); x.classList.toggle('apaga', !keep); }); if (!c.querySelector('li:not(.apaga),p:not(.apaga),tr:not(.apaga)')) c.classList.add('vacio'); }
+        else c.querySelectorAll('.apaga').forEach(x => x.classList.remove('apaga'));
+      });
+    });
   } else if (tab === 'tarjetas') {
     S.ultimo = { t: t.id, s: s.id }; save();
     flashSession(body, shuffle(s.cards), n => result(1, 'Tarjetas repasadas', 'Quedaron programadas en tu repaso espaciado según cómo las calificaste.', n, `<button class="btn pri block" data-go="t/${t.id}/s/${s.id}/practica">${ic('target')}Ir a la práctica</button>`));
@@ -373,7 +508,8 @@ const KIND = { mcq: 'Opción múltiple', cloze: 'Completa', order: 'Ordena los p
 const RENDER = {
   mcq(el, a, done) {
     const ops = shuffle(a.ops.map((t, k) => ({ t, k })));
-    el.innerHTML = `<div class="kind">${KIND.mcq}</div><p class="q">${esc(a.q)}</p>${ops.map((o, n) => `<button class="opt" data-n="${n}"><span class="lt">${'ABCDEF'[n]}</span>${esc(o.t)}</button>`).join('')}<div id="fb"></div>`;
+    el.innerHTML = `<div class="kind">${KIND.mcq}</div>${a.img ? '<div class="timg"><img data-k="0" alt="Figura"><div class="tcita"></div></div>' : ''}<p class="q">${esc(a.q)}</p>${ops.map((o, n) => `<button class="opt" data-n="${n}"><span class="lt">${'ABCDEF'[n]}</span>${esc(o.t)}</button>`).join('')}<div id="fb"></div>`;
+    if (a.img) paintTec(el, [{ img: a.img }]);
     el.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => {
       const o = ops[+b.dataset.n], ok = o.k === a.ok;
       el.querySelectorAll('.opt').forEach((x, n) => { x.disabled = true; if (ops[n].k === a.ok) x.classList.add('ok'); });
