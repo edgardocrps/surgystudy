@@ -292,12 +292,15 @@ route(/^$/, () => {
 async function tecItem(img) {
   if (!img) return null;
   if (img.pat) { try { const p = await loadPat(img.pat); return p.imgs[img.n || 0] || null; } catch (e) { return null; } }
-  return { f: img.f, lib: !!img.lib, cita: img.cita, lic: img.lic, pie: img.pie };
+  const es = img.es && S.cfg.figEs !== false;
+  return { f: es ? img.es : img.f, lib: !!img.lib, cita: img.cita ? img.cita + (es ? ' Rótulos traducidos al español; el dibujo no se modificó.' : '') : img.cita, lic: img.lic, pie: img.pie };
 }
 async function paintTec(el, pasos) {
+  const imgs = [...el.querySelectorAll('img[data-k]')];   // se toman antes de esperar: si el usuario ya pasó de paso, no se tocan los nuevos
   await loadKey();
   const its = await Promise.all(pasos.map(p => tecItem(p.img)));
-  el.querySelectorAll('img[data-k]').forEach(img => {
+  imgs.forEach(img => {
+    if (!img.isConnected) return;
     const it = its[+img.dataset.k]; if (!it) { img.closest('.timg') && img.closest('.timg').remove(); return; }
     if (it.lib && !libOn()) { const b = img.closest('.timg'); b.innerHTML = `<div class="tlock">${ic('lock')}<b>Figura de libro</b><span>Se ve con la clave del grupo, que se ingresa una sola vez.</span><button class="btn pri" data-go="rad/clave">Ingresar la clave</button></div>`; bindGo(b); return; }
     imgURL(it).then(u => { img.src = u; }).catch(() => { img.alt = 'Sin conexión: la figura aún no está guardada'; img.classList.add('err'); });
@@ -322,11 +325,13 @@ route(/^t\/(\w+)\/tec\/(\w+)$/, (tid, xid) => {
       ${k === 0 && x.fuente ? `<div class="meta" style="margin:-4px 2px 10px;white-space:normal;text-transform:none">${esc(x.fuente)}</div>` : ''}
       ${k === 0 && x.intro ? `<div class="call nota read"><div class="lb">${ic('info')}ANTES DE EMPEZAR</div>${x.intro}</div>` : ''}
       ${p.img ? `<div class="timg"><img data-k="${k}" alt="Figura de referencia: ${esc(p.t)}"><div class="tcita"></div></div>` : ''}
+      ${p.img && p.img.es ? `<div style="margin:-6px 0 10px;text-align:right"><button class="chip" id="fv">${ic('rotate-ccw')}${S.cfg.figEs !== false ? 'Ver el original (inglés)' : 'Ver en español'}</button></div>` : ''}
       <div class="card read"><h4>${k + 1}. ${esc(p.t)}${pagTag(p.pag)}</h4>${S.cfg.resalta ? resalta(p.d) : p.d}</div>
       ${p.ojo ? `<div class="call ojo read"><div class="lb">${ic('triangle-alert')}ERROR TÍPICO</div>${S.cfg.resalta ? resalta(p.ojo) : p.ojo}</div>` : ''}
       <div class="two"><button class="btn" id="pv" ${k ? '' : 'disabled'}>${ic('arrow-left')}Anterior</button>
       ${k + 1 < x.pasos.length ? `<button class="btn pri" id="nx">Siguiente${ic('arrow-right')}</button>` : `<button class="btn pri" id="pr">${ic('target')}Practicar</button>`}</div>`;
     paintTec(box, x.pasos.map((q, n) => n === k ? q : {}));
+    const fv = $('#fv', box); fv && fv.addEventListener('click', () => { S.cfg.figEs = S.cfg.figEs === false; save(); ver(); });
     const pv = $('#pv', box), nx = $('#nx', box), pr = $('#pr', box);
     pv.addEventListener('click', () => { k--; ver(); window.scrollTo(0, 0); });
     nx && nx.addEventListener('click', () => { k++; ver(); window.scrollTo(0, 0); });
