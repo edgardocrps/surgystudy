@@ -57,7 +57,7 @@ function loadTema(tid) {
   if (!loading[tid]) {
     loading[tid] = x.files.reduce((p, f) => p.then(() => new Promise((ok, ko) => {
       const s = document.createElement('script'); s.src = f; s.onload = ok; s.onerror = ko; document.head.appendChild(s);
-    })), Promise.resolve()).then(() => { prep(D.temas[tid]); D.temas[tid]._ok = 1; return D.temas[tid]; })
+    })), Promise.resolve()).then(() => { prep(D.temas[tid]); D.temas[tid]._ok = 1; offMark(tid); return D.temas[tid]; })
       .catch(e => { delete loading[tid]; throw e; });
   }
   return loading[tid];
@@ -85,9 +85,9 @@ function prep(t) {
   }
 }
 
-// ───────── «Completar texto»: según el ajuste se deja, se convierte en opción múltiple o se quita
+// ───────── «Completar texto»: se quitan siempre (decisión fija, sin ajuste en pantalla)
 function aplicaCloze(t) {
-  const modo = S.cfg.cloze;
+  const modo = 'quitar';
   const pool = [];
   t.secciones.forEach(s => { s._a0 = s._a0 || s.actividades; s._a0.forEach(a => { if (a.tipo === 'cloze') (a.t.match(/\[\[(.+?)\]\]/g) || []).forEach(m => pool.push(m.slice(2, -2).split('|')[0])); }); });
   const num = x => /^[\d\s.,%–\-−<>≥≤≈±/]+[a-zA-Zµ/%\s.]{0,12}$/.test(x);
@@ -175,7 +175,7 @@ function render() {
     loadTema(need[1]).then(() => { if (location.hash.replace(/^#\/?/, '') === h) render(); }, () => { toast('Sin conexión: este tema aún no está guardado en el teléfono'); go(''); });
     return;
   }
-  for (const [re, fn] of routes) { const m = h.match(re); if (m) { fn.apply(null, m.slice(1)); window.scrollTo(0, 0); return; } }
+  for (const [re, fn] of routes) { const m = h.match(re); if (m) { fn.apply(null, m.slice(1)); window.scrollTo(0, 0); if (OFF.ready) offShow(); return; } }
   go('');
 }
 window.addEventListener('hashchange', render);
@@ -251,6 +251,7 @@ route(/^$/, () => {
     <div class="mon"><div class="row" style="justify-content:space-between"><span class="lbl">Meta de hoy</span><span class="live">${n ? 'EN RITMO' : 'SIN ACTIVIDAD'}</span></div>
       <div class="row" style="justify-content:space-between;align-items:flex-end;margin-top:6px"><div class="big">${Math.round(meta * 100)}<small>%</small></div><div class="mono small" style="color:#5f8f90;text-align:right">${n}/${META} ejercicios<br>nivel ${nivel}</div></div>
       ${ecgSvg(n > 0)}</div>
+    ${offSlot(Object.values(IX), `Descargar todos los temas (${ntem})`, true)}
     <div class="vit3">
       <button class="mon" data-go="rep" style="text-align:left;color:inherit"><div class="lbl">Repaso</div><div class="v c-amb">${due}</div></button>
       <div class="mon"><div class="lbl">Racha</div><div class="v c-sky">${rc}<small style="font-size:13px">d</small></div></div>
@@ -263,13 +264,9 @@ route(/^$/, () => {
       <button class="btn mon-b block" style="margin-top:10px" data-go="t/${C.t.id}/caso/${C.c.id}">${ic('activity')}Entrar al caso</button></div>` : ''}
     <div class="two">
       <button class="tile" data-go="rad"><span class="ico c-vio">${ic('scan-line')}</span><b>Atlas</b><span>${nimg} imágenes</span></button></div>
-    <h2>Ajustes</h2><div class="card"><div class="lbl" style="margin-bottom:8px">Ejercicios de «completar texto»</div>
-      <div class="chips" id="cfgc">${[['quitar', 'Quitarlos'], ['mcq', 'Convertir en opción múltiple'], ['asis', 'Dejarlos']].map(([k, l]) => `<button class="chip ${S.cfg.cloze === k ? 'sel' : ''}" data-k="${k}">${l}</button>`).join('')}</div>
-      <label class="row" style="margin-top:12px;gap:10px"><input type="checkbox" id="cfgh" ${S.cfg.resalta ? 'checked' : ''}> Resaltar cifras y «no hacer» en la lectura</label></div>
     <h2>Respaldo</h2><div class="card">
-      <div class="two"><button class="btn" id="exp">${ic('download')}Exportar</button><label class="btn" style="cursor:pointer">${ic('upload')}Importar<input type="file" id="imp" accept=".json,application/json" hidden></label></div></div>${footer}`, '');
-  document.querySelectorAll('#cfgc [data-k]').forEach(b => b.addEventListener('click', () => { S.cfg.cloze = b.dataset.k; save(); Object.values(D.temas).forEach(t => t._ok && aplicaCloze(t)); render(); }));
-  $('#cfgh').addEventListener('change', e => { S.cfg.resalta = e.target.checked; save(); });
+      <div class="two"><button class="btn" id="exp">${ic('download')}Exportar</button><label class="btn" style="cursor:pointer">${ic('upload')}Importar<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
+      </div>${footer}`, '');
   $('#exp').addEventListener('click', () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'surgystudy', v: 1, fecha: new Date().toISOString(), datos: S })], { type: 'application/json' }));
@@ -372,11 +369,11 @@ route(/^m\/([\w-]+)$/, id => {
   const temas = (m.temas || []).map(tid => IX[tid]).filter(Boolean);
   const body = temas.length ? temas.map(t => {
     const tm = topicMastery(t);
-    return `<button class="sec" data-go="t/${t.id}">${ring(tm.avg, 54, 6, Math.round((tm.avg || 0) * 100))}<span class="t"><b>${esc(t.titulo)}</b><span class="muted small">${tm.done}/${t.secs.length} secciones</span></span>${ic('chevron-right')}</button>`;
+    return `<button class="sec" data-go="t/${t.id}">${ring(tm.avg, 54, 6, Math.round((tm.avg || 0) * 100))}<span class="t"><b>${esc(t.titulo)}</b><span class="muted small">${tm.done}/${t.secs.length} secciones${offOk() ? ` <span data-saved="${t.id}" title="Guardado sin internet" style="visibility:${guardado(t.id) ? 'visible' : 'hidden'};color:var(--teal,#2dd4bf)">· ${ic('circle-check', 'width:13px;height:13px;vertical-align:-2px')} guardado</span>` : ''}</span></span>${ic('chevron-right')}</button>`;
   }).join('') : `<div class="card"><div class="meta">Sin temas todavía</div></div>`;
   const nr = R.pats.filter(p => p.m === m.id).length;
   page(m.nombre, 'mods', `<div class="unit"><span class="ico" style="width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.18);display:grid;place-items:center;color:#fff">${modIc(m.id)}</span><div><div class="lbl">Módulo</div><h3>${esc(m.nombre)}</h3></div></div>
-    <h2>Temas</h2>${body}${nr ? `<h2>Imágenes</h2><button class="sec" data-go="rad/m/${m.id}"><span class="n" style="color:var(--violet);background:rgba(167,139,250,.14)">${ic('scan-line')}</span><span class="t"><b>Atlas de radiología</b><span class="muted small">${nr} patologías</span></span>${ic('chevron-right')}</button>` : ''}`, 'mods');
+    <h2>Temas</h2>${offSlot(temas, temas.length === 1 ? 'Descargar este tema' : `Descargar el módulo (${temas.length} temas)`)}${body}${nr ? `<h2>Imágenes</h2><button class="sec" data-go="rad/m/${m.id}"><span class="n" style="color:var(--violet);background:rgba(167,139,250,.14)">${ic('scan-line')}</span><span class="t"><b>Atlas de radiología</b><span class="muted small">${nr} patologías</span></span>${ic('chevron-right')}</button>` : ''}`, 'mods');
 });
 
 // ═════════ TEMA: camino de secciones (Ruta del residente)
@@ -1056,6 +1053,71 @@ route(/^t\/(\w+)\/imagenes$/, async tid => {
     ${pats.map(p => `<button class="sec" data-go="rad/p/${p.id}"><span class="t"><b>${esc(p.t)}</b><span class="muted small">${esc(modNombre(p.m))} · ${patN(p)} img</span></span>${ic('chevron-right')}</button>`).join('') || '<div class="card muted">Aún no hay imágenes enlazadas a este tema.</div>'}
 ${footer}`);
 });
+
+// ═════════ SIN CONEXIÓN: el usuario elige qué guardar (todo, un módulo o un tema).
+// Cada tema se guarda con la misma URL versionada (?v=hash) que usa loadTema. Un tema guardado
+// que luego se corrige se actualiza solo al abrir la app con internet; las versiones viejas se borran.
+// Abrir un tema también lo deja guardado. Las imágenes del atlas se guardan al verlas.
+const OFF = { saved: new Set(), run: false, hecho: 0, total: 0, ready: false };
+const CK = 'surgystudy-app';
+const offOk = () => 'caches' in window && /^https?:$/.test(location.protocol);
+const urlsDe = t => t.files.map(f => new URL(f, location.href).href);
+const mb = kb => (kb / 1024).toLocaleString('es', { maximumFractionDigits: 1 }) + ' MB';
+const kbDe = ts => ts.reduce((a, t) => a + (t.kb || 0), 0);
+async function offScan() {
+  if (!offOk()) return;
+  const c = await caches.open(CK), keys = (await c.keys()).map(k => k.url), quiero = new Set();
+  const tienes = new Set(keys);
+  const previo = new Set(keys.map(u => (/\/data\/(\w+)-\d+\.js/.exec(u) || [])[1]).filter(Boolean));
+  for (const t of Object.values(IX)) {
+    const us = urlsDe(t); us.forEach(u => quiero.add(u));
+    if (us.every(u => tienes.has(u))) OFF.saved.add(t.id);
+    else if (previo.has(t.id)) OFF.saved.add(t.id + '?');  // guardado antes, hay versión nueva
+  }
+  for (const u of keys) if (/\/data\/\w+-(\d+|audio)\.js/.test(u) && !quiero.has(u)) await c.delete(u);
+  OFF.ready = true;
+  const viejos = Object.values(IX).filter(t => OFF.saved.has(t.id + '?'));
+  if (viejos.length && navigator.onLine) await bajar(viejos, true); else offShow();
+}
+async function bajar(temas, quieto) {
+  if (OFF.run || !offOk()) return;
+  temas = temas.filter(t => !OFF.saved.has(t.id));
+  if (!temas.length) return offShow();
+  if (!navigator.onLine) return toast('Necesitas internet para descargar');
+  OFF.run = true; OFF.hecho = 0; OFF.total = temas.length; offShow();
+  const c = await caches.open(CK); let fallo = 0;
+  for (const t of temas) {
+    try { for (const u of urlsDe(t)) if (!(await c.match(u))) await c.add(u); OFF.saved.add(t.id); OFF.saved.delete(t.id + '?'); }
+    catch (e) { fallo++; }
+    OFF.hecho++; offShow();
+  }
+  OFF.run = false; offShow();
+  if (!quieto) toast(fallo ? `No se pudieron descargar ${fallo} temas. Revisa tu conexión.` : 'Listo: ya puedes usarlos sin internet');
+}
+const guardado = tid => OFF.saved.has(tid);
+// Botón de descarga para un grupo de temas (todo o un módulo)
+function offBtn(temas, label, hideDone) {
+  if (!offOk() || !temas.length) return '';
+  const falta = temas.filter(t => !guardado(t.id));
+  if (OFF.run) return `<div class="card muted small offb">${ic('download', 'width:15px;height:15px;vertical-align:-3px')} Descargando… ${OFF.hecho} de ${OFF.total} temas<div class="bar" style="margin-top:8px"><i style="width:${OFF.total ? OFF.hecho / OFF.total * 100 : 0}%"></i></div></div>`;
+  if (!falta.length && hideDone) return '';
+  if (!falta.length) return `<div class="card muted small offb">${ic('circle-check', 'width:15px;height:15px;vertical-align:-3px;color:var(--teal,#2dd4bf)')} ${temas.length === 1 ? 'Guardado' : `Los ${temas.length} temas están guardados`}: funciona sin internet.</div>`;
+  return `<button class="btn block offb" data-off="${temas.map(t => t.id).join(',')}">${ic('download')}${label} · ${mb(kbDe(falta))}</button>`;
+}
+function offShow() {
+  document.querySelectorAll('.offslot').forEach(el => { el.innerHTML = offBtn(el.dataset.ids.split(',').map(id => IX[id]).filter(Boolean), el.dataset.label, !!el.dataset.hide); bindOff(el); });
+  document.querySelectorAll('[data-saved]').forEach(el => { el.style.visibility = guardado(el.dataset.saved) ? 'visible' : 'hidden'; });
+}
+function bindOff(root) {
+  root.querySelectorAll('[data-off]').forEach(b => b.addEventListener('click', () => bajar(b.dataset.off.split(',').map(id => IX[id]).filter(Boolean))));
+}
+const offSlot = (temas, label, hideDone) => offOk() && temas.length ? `<div class="offslot" data-ids="${temas.map(t => t.id).join(',')}" data-label="${esc(label)}"${hideDone ? ' data-hide="1"' : ''}></div>` : '';
+// Al abrir un tema queda guardado: se completa en la caché lo que falte (el navegador ya lo tiene)
+function offMark(tid) {
+  if (!offOk() || !IX[tid] || guardado(tid)) return;
+  caches.open(CK).then(async c => { for (const u of urlsDe(IX[tid])) if (!(await c.match(u))) await c.add(u); OFF.saved.add(tid); OFF.saved.delete(tid + '?'); }).catch(() => {});
+}
+setTimeout(() => offScan().catch(() => {}), 800);
 
 render();
 })();
